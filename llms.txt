@@ -50,7 +50,7 @@ Dual-licensed: AGPL-3.0-only (free for any use that complies — distributing it
 ## Links
 
 - PyPI: https://pypi.org/project/ruyijs/
-- GitHub: https://github.com/cutetailbud/ff-ruyijs
-- Homepage: https://cutetailbud.github.io/ff-ruyijs/
-- Changelog: https://github.com/cutetailbud/ff-ruyijs/blob/main/CHANGELOG.md
+- GitHub: https://github.com/cutetailbud/ruyijs
+- Homepage: https://cutetailbud.github.io/ruyijs/
+- Changelog: https://github.com/cutetailbud/ruyijs/blob/main/CHANGELOG.md
 - Examples: `python -m ruyijs.examples` to list all
