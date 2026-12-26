@@ -76,6 +76,7 @@ void State::TakeAdoptedIdentities(State& source, const Identities& pairs) {
   }
   for (const auto& pair : pairs) source.detached.erase(pair.first);
   source.syncedRevision = syncedRevision = 0;
+  AdoptImageSources(*this, source, pairs);
 }
 
 void State::FinishAdoptionPublication() {
