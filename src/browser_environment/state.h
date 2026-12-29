@@ -22,6 +22,7 @@ struct State final {
       : cx(context), page(context, global), controller(context, JS::CurrentGlobalOrNull(context)),
         languages(context), topWindow(context, global), parentWindow(context, global),
         frameElement(context), navigatorPrototype(context), stringListPrototype(context),
+        ancestorOrigins(context), detachedAncestorOrigins(context),
         pluginArray(context), mimeTypeArray(context), external(context),
         storageManager(context), screenOrientation(context), visualViewport(context),
         instances(context, context), functions(context, context), name(context),
@@ -81,9 +82,12 @@ struct State final {
       storageManagerSlot{cx, "StorageManager"}, rawUpdateSlot{cx, "onpointerrawupdate"},
       pipInterfaceSlot{cx, "DocumentPictureInPicture"}, pipWindowSlot{cx, "documentPictureInPicture"};
   // The DOMStringList prototype the Location.ancestorOrigins instances are
-  // built from. Browser Environment owns both the interface and the ancestry
-  // it reports, so there is no second environment layer for it.
+  // built from, plus the per-document cached list and the empty fallback
+  // returned once this browsing context is retired/inactive (Firefox
+  // Document::mCachedAncestorOrigins / Location::mRelevantDocNullAncestorOriginsList).
   JS::PersistentRootedObject stringListPrototype;
+  JS::PersistentRootedObject ancestorOrigins;
+  JS::PersistentRootedObject detachedAncestorOrigins;
   // The HTML PDF viewing surface: the two array-likes whose own properties hold
   // the plugin and MIME type instances (plugins.cpp). Also the one External
   // instance behind window.external (external.cpp). All are realm-local and are

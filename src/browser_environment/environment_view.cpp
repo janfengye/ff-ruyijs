@@ -152,7 +152,10 @@ void Environment::SetViewportPort(bool (*port)(void*, double*, double*), void* c
   state_->viewportPort = port;
   state_->viewportPortContext = context;
 }
-void Environment::RetireMessages() { state_->messageActive = false; }
+void Environment::RetireMessages() {
+  state_->messageActive = false;
+  state_->ancestorOrigins = nullptr;
+}
 void Environment::SetMessagePort(
     bool (*port)(void*, JS::HandleObject, JS::HandleValue, const char*, JS::HandleObject, JS::HandleObject), void* context) {
   state_->deliverMessage = port;
@@ -209,6 +212,7 @@ bool Environment::CommitNavigation(const std::string& url, bool replace) {
     JS_ReportOutOfMemory(state_->cx);
     return false;
   }
+  state_->ancestorOrigins = nullptr;
   return true;
 }
 
@@ -228,6 +232,7 @@ bool Environment::SetFrameLocation(const std::string& url) {
     return false;
   }
   state_->frameUrl = parsed.href();
+  state_->ancestorOrigins = nullptr;
   return true;
 }
 
@@ -250,6 +255,7 @@ bool Environment::Navigate(const std::string& url) {
     JS_ReportOutOfMemory(state_->cx);
     return false;
   }
+  state_->ancestorOrigins = nullptr;
   return true;
 }
 }

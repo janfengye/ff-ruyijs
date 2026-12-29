@@ -4,6 +4,7 @@
 // frozen JS array held in a reserved slot, so the object graph stays inside this
 // realm and the class needs no business state of its own.
 #include "browser_environment/string_list.h"
+#include "browser_environment/browser_chrome.h"
 #include "browser_environment/state.h"
 #include "runtime/native_constructor_trace.h"
 #include "runtime/runtime.h"
@@ -14,6 +15,7 @@
 #include "js/Array.h"
 #include "js/Object.h"
 #include "js/PropertyAndElement.h"
+#include "js/Realm.h"
 #include "js/Symbol.h"
 #include "jsapi.h"
 #include <string>
@@ -133,9 +135,10 @@ bool StringListMethod(JSContext* cx, unsigned argc, JS::Value* vp) {
 }
 
 // Location.ancestorOrigins: the ancestor browsing contexts' origins, nearest
-// first. A child realm reports the origin it inherits from its creator, which
-// is the one origin this runtime's about:blank frames all share; a top-level
-// browsing context has no ancestors and reports an empty list.
+// first (HTML #concept-location-ancestor-origins-list). Walks the parentWindow
+// chain up to the top-level document and caches one DOMStringList per active
+// document; an inactive/detached browsing context returns a cached empty list,
+// matching Firefox's Location::GetAncestorOrigins / Document::AncestorOrigins.
 bool AncestorOriginsGetter(JSContext* cx, unsigned argc, JS::Value* vp) {
   JS::CallArgs args = JS::CallArgsFromVp(argc, vp);
   auto* state = static_cast<State*>(
@@ -147,19 +150,40 @@ bool AncestorOriginsGetter(JSContext* cx, unsigned argc, JS::Value* vp) {
   }
   state = receiver;
   state->Observe("Location", "ancestorOrigins", int(ApiAccess::Read));
-  std::vector<std::string> origins;
-  if (state->shared) {
-    JS::RootedValue origin(cx);
-    if (!state->Read(Kind::Location, 8, ValueType::String, &origin)) return false;
-    JS::RootedString text(cx, origin.toString());
-    std::string value;
-    if (!ToUTF8(cx, text, &value)) return false;
-    origins.push_back(std::move(value));
+  {
+    JSAutoRealm realm(cx, state->page);
+    JS::PersistentRootedObject& cached =
+        state->messageActive ? state->ancestorOrigins : state->detachedAncestorOrigins;
+    if (!cached) {
+      std::vector<std::string> origins;
+      if (state->messageActive && state->shared) {
+        if (!state->shared->ready) {
+          JSAutoRealm topRealm(cx, state->shared->page);
+          if (!state->shared->Baseline()) return false;
+        }
+        for (State* cur = state; cur->shared; ) {
+          JS::RootedObject parentWindow(cx, cur->parentWindow);
+          JS::RootedObject prototype(cx);
+          State* parent = WindowGlobalOwner(cx, parentWindow, &prototype);
+          // WindowGlobalOwner failing has already thrown; the walk cannot report a partial list.
+          if (!parent) return false;
+          if (parent == cur) break;
+          OriginValue origin;
+          {
+            JSAutoRealm parentRealm(cx, parent->page);
+            if (!parent->Baseline() || !parent->ReadOriginValue(&origin)) return false;
+          }
+          origins.emplace_back(origin.text());
+          cur = parent;
+        }
+      }
+      JSObject* list = NewStringList(*state, origins);
+      if (!list) return false;
+      cached = list;
+    }
+    args.rval().setObject(*cached);
   }
-  JSObject* list = NewStringList(*state, origins);
-  if (!list) return false;
-  args.rval().setObject(*list);
-  return true;
+  return JS_WrapValue(cx, args.rval());
 }
 
 bool InstallAncestorOrigins(State& state, JS::HandleObject location) {

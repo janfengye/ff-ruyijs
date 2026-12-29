@@ -191,8 +191,12 @@ class DomTreeService {
       copy = target.create_element(element->tag_name(), false);
       target.get_element(copy)->set_is_value(element->is_value());
       target.get_element(copy)->script_state().started = element->script_state().started;
-      try { for (const auto& a : element->attributes16())
-              target.get_element(copy)->set_attribute_ns16(a.namespace_uri, a.name, a.value);
+      try { 
+        for (const auto& a : element->attributes16()) {
+          // An ordinary HTML attribute can contain a literal colon, e.g. :value.
+          if (a.namespace_uri.empty()) target.get_element(copy)->set_attribute16(a.name, a.value);
+          else target.get_element(copy)->set_attribute_ns16(a.namespace_uri, a.name, a.value);
+        }
         // Attributes are copied directly, so an id on the clone is a new holder.
         if (const auto ident = target.get_element(copy)->get_attribute16(u"id"))
           target.note_element_id(copy, {}, *ident);
