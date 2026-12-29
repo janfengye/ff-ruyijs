@@ -2,6 +2,7 @@
 #include "web_crypto/cng_backend.h"
 #include <CommonCrypto/CommonCryptor.h>
 #include <CommonCrypto/CommonHMAC.h>
+#include <CommonCrypto/CommonKeyDerivation.h>
 #include <Security/Security.h>
 #include <cstddef>
 #include <cstring>
@@ -132,6 +133,32 @@ bool Hmac(HashAlgorithm hash, const Bytes& key, const Bytes& data, Bytes* out) {
   const uint8_t empty = 0;
   CCHmac(algs[index], key.empty() ? &empty : key.data(), key.size(),
          data.empty() ? &empty : data.data(), data.size(), out->data());
+  return true;
+}
+
+bool Pbkdf2(HashAlgorithm hash, const Bytes& password, const Bytes& salt, uint32_t iterations, size_t size, Bytes* out) {
+  const CCPseudoRandomAlgorithm algs[] = {kCCPRFHmacAlgSHA1, kCCPRFHmacAlgSHA256, kCCPRFHmacAlgSHA384, kCCPRFHmacAlgSHA512};
+  if (unsigned(hash) > 3) return false;
+  const uint8_t empty = 0;
+  out->assign(size, 0);
+  if (CCKeyDerivationPBKDF(kCCPBKDF2, password.empty() ? "" : reinterpret_cast<const char*>(password.data()), password.size(),
+                           salt.empty() ? &empty : salt.data(), salt.size(), algs[unsigned(hash)], iterations,
+                           out->data(), size) == kCCSuccess) return true;
+  // CommonCrypto may refuse an empty password or salt; the definition over HMAC does not.
+  out->clear();
+  for (uint32_t index = 1; out->size() < size; ++index) {
+    Bytes input = salt, round, block;
+    for (int shift = 24; shift >= 0; shift -= 8) input.push_back(uint8_t(index >> shift));
+    if (!Hmac(hash, password, input, &round)) return false;
+    block = round;
+    for (uint32_t i = 1; i < iterations; ++i) {
+      input = round;
+      if (!Hmac(hash, password, input, &round)) return false;
+      for (size_t j = 0; j < block.size(); ++j) block[j] ^= round[j];
+    }
+    out->insert(out->end(), block.begin(), block.end());
+  }
+  out->resize(size);
   return true;
 }
 
@@ -372,6 +399,19 @@ bool Hmac(HashAlgorithm hash, const Bytes& key, const Bytes& data, Bytes* out) {
   NTSTATUS status = BCryptHash(provider, key.empty() ? &empty : const_cast<PUCHAR>(key.data()), ULONG(key.size()),
                                data.empty() ? &empty : const_cast<PUCHAR>(data.data()), ULONG(data.size()),
                                out->data(), ULONG(out->size()));
+  BCryptCloseAlgorithmProvider(provider, 0);
+  return status >= 0;
+}
+
+bool Pbkdf2(HashAlgorithm hash, const Bytes& password, const Bytes& salt, uint32_t iterations, size_t size, Bytes* out) {
+  static const wchar_t* const names[] = {BCRYPT_SHA1_ALGORITHM, BCRYPT_SHA256_ALGORITHM, BCRYPT_SHA384_ALGORITHM, BCRYPT_SHA512_ALGORITHM};
+  BCRYPT_ALG_HANDLE provider = nullptr;
+  if (!Fits(password.size()) || !Fits(salt.size()) || !Fits(size) ||
+      BCryptOpenAlgorithmProvider(&provider, names[unsigned(hash)], nullptr, BCRYPT_ALG_HANDLE_HMAC_FLAG) < 0) return false;
+  uint8_t empty = 0;
+  out->assign(size, 0);
+  const NTSTATUS status = BCryptDeriveKeyPBKDF2(provider, password.empty() ? &empty : const_cast<PUCHAR>(password.data()), ULONG(password.size()),
+      salt.empty() ? &empty : const_cast<PUCHAR>(salt.data()), ULONG(salt.size()), iterations, out->data(), ULONG(size), 0);
   BCryptCloseAlgorithmProvider(provider, 0);
   return status >= 0;
 }

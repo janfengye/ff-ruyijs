@@ -3,6 +3,23 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.8] - 2026-12-30
+
+### Added
+
+- `Context(tls=..., match_tls_ua=True)` gives `navigator.userAgent`, in the page and its Workers, and the User-Agent
+  request header the release of `tls=` (#58). A user agent in `environment` or from `configure_fingerprint` wins, and
+  without the option nothing changes (`ci/tls_user_agent_check.py`).
+- `crypto.subtle` has Ed25519, X25519, PBKDF2, HKDF, RSASSA-PKCS1-v1_5 and RSA-PSS (#59): key generation, import and
+  export in the formats Firefox has for each, `sign`, `verify`, `deriveBits` and `deriveKey`. RSA-OAEP keys import and
+  export as pkcs8 and jwk too, and ECDH derives HMAC, HKDF and PBKDF2 keys. Results and errors are compared with
+  Firefox (`ci/webcrypto_check.py`). `generateKey` makes RSA keys of up to 4096 bits.
+
+### Fixed
+
+- Encrypting with an imported RSA-OAEP key longer than 2048 bits ended the process.
+- RSA private key operations take a fraction of the time: they use the two primes and Montgomery multiplication.
+
 ## [0.4.7] - 2026-12-29
 
 ### Fixed

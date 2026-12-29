@@ -39,6 +39,7 @@
 !/tools/donor.py
 !/tools/generate.py
 !/tools/geometry_fonts.py
+!/tools/hacl_native.py
 !/tools/image_native.py
 !/tools/native.py
 !/tools/product_sources.py
@@ -57,6 +58,7 @@ __pycache__/
 !/vendor/necko-native/
 # Third-party native sources compiled into js.exe (tools/build.py).
 !/vendor/compression-native/
+!/vendor/hacl-curve25519/
 !/vendor/image-native/
 !/vendor/urlpattern-native/
 /vendor/necko-native/**/*.dll

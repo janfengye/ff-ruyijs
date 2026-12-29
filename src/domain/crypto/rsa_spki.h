@@ -99,7 +99,7 @@ inline bool DecodeSpki(const uint8_t* data, size_t size, RsaKey* out) {
   static const uint8_t kRsaEncryption[] = {0x2a, 0x86, 0x48, 0x86, 0xf7,
                                            0x0d, 0x01, 0x01, 0x01};
   size_t at = 0, sequence_at = 0, sequence_size = 0;
-  if (!ReadTlv(data, size, &at, 0x30, &sequence_at, &sequence_size)) return false;
+  if (!ReadTlv(data, size, &at, 0x30, &sequence_at, &sequence_size) || at != size) return false;
   const size_t end = sequence_at + sequence_size;
   size_t algorithm_at = 0, algorithm_size = 0;
   size_t cursor = sequence_at;
@@ -123,7 +123,7 @@ inline bool DecodeSpki(const uint8_t* data, size_t size, RsaKey* out) {
   const size_t numbers_end = inner_at + key_size;
   RsaKey key;
   if (!ReadInteger(data, numbers_end, &numbers, &key.modulus) ||
-      !ReadInteger(data, numbers_end, &numbers, &key.exponent))
+      !ReadInteger(data, numbers_end, &numbers, &key.exponent) || key.modulus.size() > kMaxModulusBytes)
     return false;
   key.private_exponent.clear();
   key.prime1.clear();

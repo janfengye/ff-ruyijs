@@ -4,6 +4,7 @@
 #include "web_crypto/ec.h"
 #include "web_crypto/cng_backend.h"
 #include "web_crypto/crypto_key.h"
+#include "web_crypto/jwk.h"
 #include "runtime/runtime.h"
 #include "js/Conversions.h"
 #include "js/Object.h"
@@ -141,6 +142,14 @@ bool Sign(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, bool
   return true;
 }
 }  // namespace
+bool HmacKeyFromRaw(JSContext* cx, JS::HandleObject subtle, JS::HandleValue type, const std::vector<uint8_t>& raw,
+                    bool extractable, JS::HandleValue usages, JS::MutableHandleValue result) {
+  HashAlgorithm hash = HashAlgorithm::Sha256;
+  bool known = false;
+  if (!ReadHash(cx, type, &hash, &known)) return false;
+  if (!known) return SubtleError(cx, subtle, "SyntaxError");
+  return Finish(cx, subtle, hash, raw, uint32_t(raw.size() * 8), extractable, usages, result);
+}
 SubtleStatus HmacOperation(JSContext* cx, JS::HandleObject subtle, unsigned operation,
                            const JS::CallArgs& args, JS::MutableHandleValue result) {
   std::string name;

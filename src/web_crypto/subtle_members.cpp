@@ -1,6 +1,7 @@
 #include "web_crypto/subtle.h"
 #include "web_crypto/rsa.h"
 #include "web_crypto/ec.h"
+#include "web_crypto/jwk.h"
 #include "jsfriendapi.h"
 #include "js/CallAndConstruct.h"
 #include "js/Exception.h"
@@ -62,8 +63,24 @@ namespace {
 // implement keeps the previous NotSupportedError rejection.
 bool Routed(JSContext* cx, JS::HandleObject self, unsigned op, const JS::CallArgs& args,
             JS::MutableHandleValue value) {
-  // EC and AES first: RSA's spki export would claim any key of that format.
-  for (auto owner : {&EcOperation, &AesOperation, &HmacOperation, &RsaOperation}) {
+  // Checks Firefox makes before it looks at the algorithm: the key has to be a
+  // CryptoKey with the operation's usage, a key format one WebCrypto knows.
+  static const char* const usage[] = {"encrypt", "decrypt", "sign", "verify", nullptr, nullptr, "deriveKey", "deriveBits"};
+  if ((op < 8 && usage[op]) || op == 9) {
+    if (!args.get(1).isObject() || JS::GetClass(&args[1].toObject()) != &kCryptoKeyClass)
+      return CryptoTypeError(cx, "WebCrypto requires a CryptoKey");
+    JS::RootedObject key(cx, &args[1].toObject());
+    bool present = true;
+    if (op != 9 && !HasUsage(cx, key, usage[op], &present)) return false;
+    if (!present) return SubtleError(cx, self, "InvalidAccessError");
+  }
+  if (op == 8 || op == 9) {
+    std::string format;
+    if (!ReadFormat(cx, args.get(0), &format)) return false;
+    if (format != "raw" && format != "spki" && format != "pkcs8" && format != "jwk" && format != "raw-public" && format != "raw-seed")
+      return SubtleError(cx, self, "SyntaxError");
+  }
+  for (auto owner : {&EcOperation, &AesOperation, &HmacOperation, &RsaOperation, &OkpOperation, &KdfOperation}) {
     switch (owner(cx, self, op, args, value)) {
       case SubtleStatus::kHandled: return true;
       case SubtleStatus::kFailed: return false;

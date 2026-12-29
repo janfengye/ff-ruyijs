@@ -6,6 +6,7 @@
 // bytes, so the adapter keeps using the OS generator the realm already uses.
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 #include "domain/crypto/modular.h"
@@ -15,10 +16,11 @@ namespace ruyijs::domain::crypto {
 // Engine-neutral random source, e.g. mozilla::GenerateRandomBytesFromOS.
 using RandomBytes = bool (*)(uint8_t* out, size_t size);
 
-// Multiples of eight only; the upper bound is what the bignum capacity can hold
-// together with n = p*q and the modular products.
-inline constexpr uint32_t kMinRsaBits = 512;
-inline constexpr uint32_t kMaxRsaBits = 2048;
+// Multiples of sixteen only, as in NSS. A generated key has at most 4096 bits: a
+// larger one would block the page for many seconds. An imported one may have
+// kMaxModulusBytes.
+inline constexpr uint32_t kMinRsaBits = 128;
+inline constexpr uint32_t kMaxRsaBits = 4096;
 inline constexpr uint32_t kSieveLimit = 5000;
 inline constexpr size_t kMillerRabinRounds = 16;
 
@@ -111,14 +113,18 @@ inline bool GeneratePrime(size_t bits, RandomBytes random, BigUInt* out) {
   return false;
 }
 
+// Whether generateKey can make a key of these parameters at all.
+inline bool ValidRsaParameters(uint32_t bits, const std::vector<uint8_t>& exponent) {
+  BigUInt e;
+  return bits >= kMinRsaBits && bits <= kMaxRsaBits && bits % 16 == 0 && !exponent.empty() && exponent.size() <= 4 &&
+         e.FromBytes(exponent.data(), exponent.size()) && e.IsOdd() && !e.IsOne();
+}
+
 // RSA key pair with modulus (k, e) as WebCrypto's generateKey describes it.
 inline bool GenerateRsaKey(uint32_t bits, const std::vector<uint8_t>& exponent,
                            RandomBytes random, RsaKey* out) {
-  if (bits < kMinRsaBits || bits > kMaxRsaBits || bits % 8 != 0) return false;
-  if (exponent.empty() || exponent.size() > 4) return false;
   BigUInt e;
-  if (!e.FromBytes(exponent.data(), exponent.size()) || !e.IsOdd() || e.IsOne())
-    return false;
+  if (!ValidRsaParameters(bits, exponent) || !e.FromBytes(exponent.data(), exponent.size())) return false;
   const size_t low_bits = bits / 2;
   const size_t high_bits = bits - low_bits;
   for (int attempt = 0; attempt < 32; ++attempt) {
@@ -127,6 +133,7 @@ inline bool GenerateRsaKey(uint32_t bits, const std::vector<uint8_t>& exponent,
     if (!GeneratePrime(low_bits, random, &p) || !GeneratePrime(high_bits, random, &q))
       return false;
     if (p.Compare(q) == 0) continue;
+    if (p.Compare(q) < 0) std::swap(p, q);  // p is the larger one, as in NSS
     Mul(p, q, &n);
     if (n.BitLength() != bits || n.Compare(e) <= 0) continue;
     Sub(p, one, &p_minus_one);

@@ -28,6 +28,7 @@ own license:
   - HarfBuzz                                       Old MIT
   - encoding_rs (src/web_platform/encoding_rs/)    Apache-2.0 OR MIT
   - Brotli                                         MIT
+  - HACL* Curve25519/Ed25519 (vendor/hacl-curve25519/) MIT, Apache-2.0
   - CPython (embedded runtime)                     PSF-2.0
   - Python packages used by Necko                  their respective licenses
       (h2, hpack, hyperframe, cryptography, cffi, pycparser, certifi, idna,

@@ -16,6 +16,7 @@ from native import Native
 from provenance import digest, inventory, save_hash_cache, verify_unchanged, write_if_changed
 import product_sources
 import geometry_fonts
+import hacl_native
 import binding_order
 import sanitizer_data
 import compression_native
@@ -341,6 +342,7 @@ def main():
             inputs += list((root / "docs").rglob("*.md"))
             inputs += [path for path in (root / "vendor/compression-native").rglob("*") if path.is_file()]
             inputs += [path for path in (root / "vendor/image-native").rglob("*") if path.is_file()]
+            inputs += hacl_native.inputs(root)
         shell_name = os.environ.get("RUYIJS_OUTPUT_NAME", donor.shell_name)
         report.update(donor=str(donor.obj), source=str(donor.src),
                       executable=str(destination / shell_name),

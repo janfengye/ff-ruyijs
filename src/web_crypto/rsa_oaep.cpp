@@ -1,70 +1,72 @@
-#include "web_crypto/rsa.h"
-
+// RSA encryption (RSA-OAEP) and signatures (RSA-PSS, RSASSA-PKCS1-v1_5) with a
+// CryptoKey of this realm.
 #include "domain/crypto/rsa_oaep.h"
+#include "domain/crypto/rsa_signature.h"
+#include "runtime/runtime.h"
+#include "web_crypto/jwk.h"
+#include "web_crypto/rsa.h"
 #include "js/Object.h"
 #include "js/PropertyAndElement.h"
 
 namespace ruyijs::web_crypto {
-namespace {
-
 namespace rsa = ruyijs::domain::crypto;
-
-// The key's usages live in its own reserved slot; there is no C++ side table.
-bool Usage(JSContext* cx, JS::HandleObject key, const char* name, bool* present) {
-  JS::RootedValue usages(cx, JS::GetReservedSlot(key, KeyUsages));
-  if (!usages.isObject())
-    return CryptoTypeError(cx, "WebCrypto key has no usage list");
-  JS::RootedObject list(cx, &usages.toObject());
-  return RsaUsage(cx, list, name, present);
+namespace {
+// The key's own hash (CryptoKey.algorithm.hash) drives every RSA algorithm.
+bool ReadKey(JSContext* cx, JS::HandleObject subtle, JS::HandleObject key, rsa::RsaKey* material, rsa::OaepHash* hash) {
+  std::string name;
+  if (!ReadRsaKey(cx, key, material) || !RsaKeyHash(cx, key, &name)) return SubtleError(cx, subtle, "OperationError");
+  *hash = OaepHashFor(name);
+  return hash->size || SubtleError(cx, subtle, "OperationError");
 }
+}  // namespace
 
-// encrypt/decrypt share everything except the key type, the usage and which
-// direction of the RSAES-OAEP primitive runs.
-bool OaepOperation(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args,
-                   bool encrypt, JS::MutableHandleValue result) {
-  bool supported = false;
-  if (!ReadRsaOaepName(cx, args.get(0), &supported)) return false;
-  if (!supported) return false;  // declined: the caller rejects NotSupportedError
-  if (!args.get(1).isObject() || JS::GetClass(&args[1].toObject()) != &kCryptoKeyClass)
-    return CryptoTypeError(cx, "WebCrypto operation requires a CryptoKey");
-  JS::RootedObject key(cx, &args[1].toObject());
-  std::string type;
-  bool extractable = false;
-  if (!RsaKeyType(cx, key, &type, &extractable)) return false;
-  bool usable = false;
-  if (!Usage(cx, key, encrypt ? "encrypt" : "decrypt", &usable)) return false;
-  if (type != (encrypt ? "public" : "private") || !usable)
-    return SubtleError(cx, subtle, "InvalidAccessError");
+bool RsaCryptOperation(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, bool encrypt,
+                       JS::MutableHandleValue result) {
+  JS::RootedObject key(cx);
   rsa::RsaKey material;
-  if (!ReadRsaKey(cx, key, &material)) return SubtleError(cx, subtle, "OperationError");
-  std::vector<uint8_t> input;
-  if (!RsaBytes(cx, args.get(2), &input)) return false;
-  // The key's own hash (CryptoKey.algorithm.hash) drives the label hash and MGF1.
-  std::string hashName;
-  if (!RsaKeyHash(cx, key, &hashName)) return SubtleError(cx, subtle, "OperationError");
-  const rsa::OaepHash hash = OaepHashFor(hashName);
-  if (!hash.size) return SubtleError(cx, subtle, "OperationError");
-  std::vector<uint8_t> output;
+  rsa::OaepHash hash;
+  std::vector<uint8_t> input, output;
+  if (!UsableKey(cx, subtle, args.get(1), "RSA-OAEP", encrypt ? "encrypt" : "decrypt", &key) ||
+      !ReadKey(cx, subtle, key, &material, &hash) || !RsaBytes(cx, args.get(2), &input)) return false;
   const bool ok = encrypt
       ? rsa::RsaOaepEncrypt(material, hash, input.data(), input.size(), RsaRandom, &output)
       : rsa::RsaOaepDecrypt(material, hash, input.data(), input.size(), &output);
-  if (!ok) return SubtleError(cx, subtle, "OperationError");
-  JS::RootedObject buffer(cx, RsaBuffer(cx, output));
-  if (!buffer) return false;
-  result.setObject(*buffer);
-  return true;
+  return ok ? ReturnBytes(cx, output, result) : SubtleError(cx, subtle, "OperationError");
 }
 
-}  // namespace
-
-bool RsaEncryptOperation(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args,
-                         JS::MutableHandleValue result) {
-  return OaepOperation(cx, subtle, args, true, result);
-}
-
-bool RsaDecryptOperation(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args,
-                         JS::MutableHandleValue result) {
-  return OaepOperation(cx, subtle, args, false, result);
+bool RsaSignOperation(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, const std::string& name,
+                      bool verify, JS::MutableHandleValue result) {
+  JS::RootedObject key(cx);
+  rsa::RsaKey material;
+  rsa::OaepHash hash;
+  std::vector<uint8_t> data, signature, block, expected;
+  if (!UsableKey(cx, subtle, args.get(1), name, verify ? "verify" : "sign", &key) ||
+      !RsaBytes(cx, args.get(verify ? 3 : 2), &data) || (verify && !RsaBytes(cx, args.get(2), &signature))) return false;
+  const bool pss = name == "RSA-PSS";
+  uint32_t salt = 0;
+  if (pss) {
+    bool valid = false;
+    if (args.get(0).isObject()) {
+      JS::RootedObject params(cx, &args[0].toObject());
+      if (!UnsignedMember(cx, params, "saltLength", &salt, &valid)) return false;
+    }
+    if (!valid) return SubtleError(cx, subtle, "SyntaxError");
+  }
+  if (!ReadKey(cx, subtle, key, &material, &hash)) return false;
+  std::vector<uint8_t> digest(hash.size);
+  if (!hash.digest(data.data(), data.size(), digest.data())) return SubtleError(cx, subtle, "OperationError");
+  const size_t bits = rsa::RsaBits(material);
+  if (verify) {
+    const bool valid = bits && rsa::RsaOpen(material, signature, &block) &&
+        (pss ? rsa::PssVerify(hash, digest, salt, bits, block)
+             : rsa::Pkcs1Encode(digest, material.modulus.size(), &expected) && block == expected);
+    result.setBoolean(valid);
+    return true;
+  }
+  const bool ok = bits && (pss ? rsa::PssEncode(hash, digest, salt, bits, RsaRandom, &block)
+                               : rsa::Pkcs1Encode(digest, material.modulus.size(), &block)) &&
+      rsa::RsaSign(material, block, &signature);
+  return ok ? ReturnBytes(cx, signature, result) : SubtleError(cx, subtle, "OperationError");
 }
 
 }  // namespace ruyijs::web_crypto

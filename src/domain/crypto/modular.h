@@ -4,13 +4,14 @@
 // Nothing here knows about RSA or about the WebCrypto surface.
 #include "domain/crypto/big_uint.h"
 #include "domain/crypto/big_uint_division.h"
+#include "domain/crypto/montgomery.h"
 
 namespace ruyijs::domain::crypto {
 
 // a * b mod modulus; *out may alias either operand.
 inline bool MulMod(const BigUInt& a, const BigUInt& b, const BigUInt& modulus,
                    BigUInt* out) {
-  if (modulus.IsZero()) return false;
+  if (modulus.IsZero() || a.size + b.size > kMaxLimbs) return false;
   BigUInt product, quotient, remainder;
   Mul(a, b, &product);
   if (!DivMod(product, modulus, &quotient, &remainder)) return false;
@@ -18,11 +19,14 @@ inline bool MulMod(const BigUInt& a, const BigUInt& b, const BigUInt& modulus,
   return true;
 }
 
-// Square-and-multiply over the exponent's bits, lowest reduction first so an
-// unreduced base is accepted.
+// base^exponent mod modulus. An odd modulus takes the Montgomery path; an even
+// one (no RSA key has it, but a page can import one) square-and-multiply. The
+// base is reduced first, so an unreduced one is accepted.
 inline bool ModPow(const BigUInt& base, const BigUInt& exponent,
                    const BigUInt& modulus, BigUInt* out) {
   if (modulus.IsZero()) return false;
+  Montgomery montgomery;
+  if (montgomery.Init(modulus)) return montgomery.Pow(base, exponent, out);
   BigUInt reduced, quotient, accumulator;
   if (!DivMod(base, modulus, &quotient, &reduced)) return false;
   accumulator.SetUint(1);

@@ -25,6 +25,8 @@ bool EcdsaVerify(const domain::crypto::EcKey& key, HashAlgorithm hash, const Byt
                  const Bytes& signature, bool* valid);
 // HMAC of `data` under `key` with the digest backend's hash.
 bool Hmac(HashAlgorithm hash, const Bytes& key, const Bytes& data, Bytes* out);
+// PBKDF2 with HMAC over the hash (RFC 8018); iterations and size are not zero.
+bool Pbkdf2(HashAlgorithm hash, const Bytes& password, const Bytes& salt, uint32_t iterations, size_t size, Bytes* out);
 // ECDH shared secret: the x coordinate, big-endian, field size bytes.
 bool EcdhSecret(const domain::crypto::EcKey& privateKey, const domain::crypto::EcKey& publicKey, Bytes* out);
 }

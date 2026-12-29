@@ -12,10 +12,6 @@
 #include "js/String.h"
 
 namespace ruyijs::web_crypto {
-namespace {
-const char* const kOaep = "RSA-OAEP";
-}  // namespace
-
 bool CryptoAlgorithmName(JSContext* cx, JS::HandleValue input, std::string* name) {
   JS::RootedValue value(cx, input);
   if (value.isObject()) {
@@ -31,26 +27,8 @@ bool CryptoAlgorithmName(JSContext* cx, JS::HandleValue input, std::string* name
   return true;
 }
 
-bool ReadRsaOaepName(JSContext* cx, JS::HandleValue algorithm, bool* supported) {
-  std::string name;
-  *supported = false;
-  if (!CryptoAlgorithmName(cx, algorithm, &name)) return false;
-  *supported = name == kOaep;
-  return true;
-}
-
-bool ReadRsaOaepHash(JSContext* cx, JS::HandleValue algorithm, std::string* out) {
-  std::string name;
-  out->clear();
-  if (!CryptoAlgorithmName(cx, algorithm, &name) || name != kOaep) return true;
-  if (!algorithm.isObject()) return true;  // the hash member is required here
-  JS::RootedObject dictionary(cx, &algorithm.toObject());
-  JS::RootedValue hash(cx);
-  if (!JS_GetProperty(cx, dictionary, "hash", &hash)) return false;
-  std::string hashName;
-  if (!CryptoAlgorithmName(cx, hash, &hashName)) return false;
-  if (OaepHashFor(hashName).size) *out = hashName;
-  return true;
+bool IsRsa(const std::string& name) {
+  return name == "RSA-OAEP" || name == "RSA-PSS" || name == "RSASSA-PKCS1-V1_5";
 }
 
 namespace {

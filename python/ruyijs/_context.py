@@ -5,6 +5,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -221,6 +222,13 @@ def _tls_version(value):
     return version
 
 
+def _user_agent_of(user_agent, version):
+    """`user_agent` as Firefox `version` sends it: its rv: and Firefox/ numbers replaced."""
+    # Firefox 110-119 kept rv: at 109 (network.http.useragent.forceRVOnly).
+    revision = 109 if 110 <= int(version) <= 119 else version
+    return re.sub(r"Firefox/[0-9.]+", f"Firefox/{version}.0", re.sub(r"rv:[0-9.]+", f"rv:{revision}.0", user_agent))
+
+
 class Context(EnvironmentControl, SchedulingControl, RandomControl, ResourceControl, ConsoleControl,
               InspectorControl, InputControl, EvaluationControl):
     """Evaluate JavaScript from Python 3.10+ with bounded transport waits.
@@ -237,8 +245,11 @@ class Context(EnvironmentControl, SchedulingControl, RandomControl, ResourceCont
     ``tls`` selects the Firefox release (100-160, e.g. ``"120"`` or ``120``)
     whose TLS ClientHello, HTTP/2 settings and HTTP/3 priorities this context's
     Necko transport sends. None keeps Firefox 160 (or NECKO_FIREFOX if set).
-    It changes the network fingerprint only; pair it with a matching
-    ``configure_fingerprint`` user agent when the page should agree.
+    It changes the network fingerprint only. ``match_tls_ua=True`` also gives
+    ``navigator.userAgent`` and the User-Agent request header that release's
+    numbers; a user agent in ``environment`` or set later with
+    ``configure_fingerprint`` wins. Everything else the page can read stays
+    Firefox 160.
     ``http_timeout`` (default 15) bounds one page HTTP request in seconds,
     from connecting to the last body byte; a redirect chain gets 5 s more.
     ``http_read_timeout`` (default 10) bounds the wait for each next byte. Both
@@ -259,7 +270,7 @@ class Context(EnvironmentControl, SchedulingControl, RandomControl, ResourceCont
 
     def __init__(self, shell=None, timeout=10.0, environment=None, mode="default", proxy=None,
                  tls=None, *, engine=None, network=None, prewarm=None, http_timeout=None,
-                 http_read_timeout=None):
+                 http_read_timeout=None, match_tls_ua=False):
         if not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("timeout must be a finite positive number")
         self.timeout = float(timeout)
@@ -270,6 +281,8 @@ class Context(EnvironmentControl, SchedulingControl, RandomControl, ResourceCont
         if proxy and any(c in proxy for c in "\x00\r\n"):
             raise ValueError("proxy URL contains invalid characters")
         tls_version = _tls_version(tls)
+        if not isinstance(match_tls_ua, bool):
+            raise TypeError("match_tls_ua must be a bool")
         http_limits = {"RUYIJS_HTTP_TIMEOUT": _http_seconds("http_timeout", http_timeout),
                        "RUYIJS_HTTP_READ_TIMEOUT": _http_seconds("http_read_timeout", http_read_timeout)}
         if engine is None:
@@ -297,6 +310,8 @@ class Context(EnvironmentControl, SchedulingControl, RandomControl, ResourceCont
                                              http_limits["RUYIJS_HTTP_READ_TIMEOUT"] or "")
                 self._pipe.connect(time.monotonic() + self.timeout)
                 self._closed = False
+                if match_tls_ua:
+                    self._match_user_agent()
                 if environment is not None:
                     self.configure_environment(environment)
             except BaseException:
@@ -322,6 +337,8 @@ class Context(EnvironmentControl, SchedulingControl, RandomControl, ResourceCont
                 child_environment, self._stderr)
             self._pipe.connect(time.monotonic() + self.timeout)
             self._closed = False
+            if match_tls_ua:
+                self._match_user_agent()
             if environment is not None:
                 self.configure_environment(environment)
         except BaseException as error:
@@ -331,6 +348,11 @@ class Context(EnvironmentControl, SchedulingControl, RandomControl, ResourceCont
                 raise BrokenPipeError(detail) from error
             self._dispose()
             raise
+
+    def _match_user_agent(self):
+        """Give the user agent the release number of this context's TLS profile."""
+        current = self.get_defaults()["navigator"]["userAgent"]
+        self.configure_environment({"navigator": {"userAgent": _user_agent_of(current, _tls_version(self.tls))}})
 
     @property
     def closed(self):

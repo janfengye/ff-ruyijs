@@ -164,14 +164,14 @@ def run_checks() -> None:
           }};
 
           // Cross-origin page script must get SecurityError once fCross has loaded
-          setTimeout(() => {{
+          fCross.addEventListener('load', () => {{
             try {{
               const x = fCross.contentWindow.location.ancestorOrigins;
               window.__res.crossPageAccess = {{ ok: true, val: Array.from(x) }};
             }} catch (e) {{
               window.__res.crossPageAccess = {{ errName: e.name, errMsg: e.message }};
             }}
-          }}, 100);
+          }});
 
           // Cross-realm getter invoked via call() on a same-origin child Location
           const topGet = Object.getOwnPropertyDescriptor(location, 'ancestorOrigins').get;
@@ -181,6 +181,12 @@ def run_checks() -> None:
             sameAsDirect: viaCall === fSame.contentWindow.location.ancestorOrigins,
             isChildDSL: viaCall instanceof fSame.contentWindow.DOMStringList,
           }};
+
+          // document.open() keeps the document, and its list
+          const fOpen = document.body.appendChild(document.createElement('iframe'));
+          const openLoc = fOpen.contentWindow.location, openList = openLoc.ancestorOrigins;
+          fOpen.contentDocument.open(); fOpen.contentDocument.write('<p>x'); fOpen.contentDocument.close();
+          window.__res.opened = [openLoc.ancestorOrigins === openList, Array.from(openList)];
 
           // Detach same-origin iframe (with a nested child inside)
           const fDet = document.createElement('iframe');
@@ -344,6 +350,8 @@ def run_checks() -> None:
           res["nav3"]["ao"] == [ORIGIN_A] and res["nav3"]["origin"] == ORIGIN_C
           and res["nav3"]["sameInstance"] is True,
           res["nav3"]["ao"])
+
+    check("document.open() keeps the document's list", res["opened"] == [True, [ORIGIN_A]], res["opened"])
 
     det = res["detach"]
     check("detached iframe returns cached empty DOMStringList while keeping prior snapshot",

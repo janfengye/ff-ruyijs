@@ -18,8 +18,6 @@ namespace {
 
 namespace rsa = ruyijs::domain::crypto;
 
-const char* const kOaep = "RSA-OAEP";
-
 bool Field(std::vector<uint8_t>* out, const std::vector<uint8_t>& value) {
   if (value.size() > 0xffff) return false;
   out->push_back(uint8_t(value.size() >> 8));
@@ -60,14 +58,15 @@ bool SetString(JSContext* cx, JS::HandleObject target, const char* name, const c
   return text && JS_DefineProperty(cx, target, name, text, JSPROP_ENUMERATE);
 }
 
-// CryptoKey.algorithm for RSA-OAEP is an RsaHashedKeyAlgorithm dictionary:
-// name, modulusLength, publicExponent, hash.
-JSObject* AlgorithmObject(JSContext* cx, const rsa::RsaKey& key, const std::string& hashName) {
+// CryptoKey.algorithm is an RsaHashedKeyAlgorithm dictionary: name of the base
+// dictionary first, then hash, modulusLength, publicExponent.
+JSObject* AlgorithmObject(JSContext* cx, const std::string& name, const rsa::RsaKey& key, const std::string& hashName) {
   JS::RootedObject algorithm(cx, JS_NewPlainObject(cx));
   JS::RootedObject hash(cx, JS_NewPlainObject(cx));
   JS::RootedObject exponent(cx, JS_NewUint8Array(cx, key.exponent.size()));
-  if (!algorithm || !hash || !exponent || !SetString(cx, algorithm, "name", kOaep) ||
+  if (!algorithm || !hash || !exponent || !SetString(cx, algorithm, "name", name == "RSASSA-PKCS1-V1_5" ? "RSASSA-PKCS1-v1_5" : name.c_str()) ||
       !SetString(cx, hash, "name", hashName.c_str()) ||
+      !JS_DefineProperty(cx, algorithm, "hash", hash, JSPROP_ENUMERATE) ||
       !JS_DefineProperty(cx, algorithm, "modulusLength",
                          uint32_t(key.modulus.size() * 8), JSPROP_ENUMERATE))
     return nullptr;
@@ -78,9 +77,7 @@ JSObject* AlgorithmObject(JSContext* cx, const rsa::RsaKey& key, const std::stri
     if (!data) return nullptr;
     std::memcpy(data, key.exponent.data(), key.exponent.size());
   }
-  if (!JS_DefineProperty(cx, algorithm, "publicExponent", exponent, JSPROP_ENUMERATE) ||
-      !JS_DefineProperty(cx, algorithm, "hash", hash, JSPROP_ENUMERATE))
-    return nullptr;
+  if (!JS_DefineProperty(cx, algorithm, "publicExponent", exponent, JSPROP_ENUMERATE)) return nullptr;
   return algorithm;
 }
 
@@ -115,13 +112,12 @@ bool RsaUsage(JSContext* cx, JS::HandleObject usages, const char* name, bool* pr
   return true;
 }
 
-JSObject* NewRsaKey(JSContext* cx, JS::HandleObject subtle, const char* type,
-                    bool extractable, const rsa::RsaKey& key, JS::HandleObject usages,
-                    const std::string& hash) {
-  JS::RootedObject algorithm(cx, AlgorithmObject(cx, key, hash));
+JSObject* NewRsaKey(JSContext* cx, JS::HandleObject subtle, const std::string& name, bool extractable,
+                    const rsa::RsaKey& key, JS::HandleObject usages, const std::string& hash) {
+  JS::RootedObject algorithm(cx, AlgorithmObject(cx, name, key, hash));
   std::vector<uint8_t> material;
   if (!algorithm || !Serialize(key, &material)) return nullptr;
-  return NewCryptoKey(cx, subtle, type, extractable, algorithm, usages, material);
+  return NewCryptoKey(cx, subtle, key.HasPrivate() ? "private" : "public", extractable, algorithm, usages, material);
 }
 
 bool RsaKeyHash(JSContext* cx, JS::HandleObject key, std::string* hash) {
@@ -151,17 +147,30 @@ bool ReadRsaKey(JSContext* cx, JS::HandleObject key, rsa::RsaKey* out) {
 
 SubtleStatus RsaOperation(JSContext* cx, JS::HandleObject subtle, unsigned operation,
                           const JS::CallArgs& args, JS::MutableHandleValue result) {
-  bool handled = false;
+  std::string name;
   switch (operation) {
-    case 0: handled = RsaEncryptOperation(cx, subtle, args, result); break;
-    case 1: handled = RsaDecryptOperation(cx, subtle, args, result); break;
-    case 5: handled = RsaGenerateOperation(cx, subtle, args, result); break;
-    case 8: handled = RsaImportOperation(cx, subtle, args, result); break;
-    case 9: handled = RsaExportOperation(cx, subtle, args, result); break;
+    case 0: case 1: case 2: case 3: case 5:
+      if (!CryptoAlgorithmName(cx, args.get(0), &name)) return SubtleStatus::kFailed;
+      break;
+    case 8:
+      if (!CryptoAlgorithmName(cx, args.get(2), &name)) return SubtleStatus::kFailed;
+      break;
+    case 9:
+      if (!KeyAlgorithmName(cx, args.get(1), &name)) return SubtleStatus::kFailed;
+      break;
     default: return SubtleStatus::kUnsupported;
   }
-  if (handled) return SubtleStatus::kHandled;
-  return JS_IsExceptionPending(cx) ? SubtleStatus::kFailed : SubtleStatus::kUnsupported;
+  if (!IsRsa(name) || (operation < 2 && name != "RSA-OAEP") || ((operation == 2 || operation == 3) && name == "RSA-OAEP"))
+    return SubtleStatus::kUnsupported;
+  bool ok = false;
+  switch (operation) {
+    case 0: case 1: ok = RsaCryptOperation(cx, subtle, args, operation == 0, result); break;
+    case 2: case 3: ok = RsaSignOperation(cx, subtle, args, name, operation == 3, result); break;
+    case 5: ok = RsaGenerateOperation(cx, subtle, args, name, result); break;
+    case 8: ok = RsaImportOperation(cx, subtle, args, name, result); break;
+    case 9: ok = RsaExportOperation(cx, subtle, args, name, result); break;
+  }
+  return ok ? SubtleStatus::kHandled : SubtleStatus::kFailed;
 }
 
 }  // namespace ruyijs::web_crypto

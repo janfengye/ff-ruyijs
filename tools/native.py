@@ -10,6 +10,8 @@ import sys
 import threading
 from pathlib import Path
 
+import hacl_native
+
 
 class Native:
     def __init__(self, donor, root, directory, args):
@@ -203,6 +205,8 @@ class Native:
                 flags += ["-I" + str(self.donor.src / "gfx/harfbuzz/src")]
             if source.name == "compression_brotli.cpp":
                 flags += ["-I" + str(self.root / "vendor/compression-native/brotli/include")]
+            if source.name == "okp_backend.cpp":
+                flags += hacl_native.include_flags(self.root)
         depfile = self.directory / f"{name}.d"
         if self.donor.windows:
             command = [*self.compiler(), *flags, "-showIncludes", "-c", str(source), "-Fo" + str(output)]

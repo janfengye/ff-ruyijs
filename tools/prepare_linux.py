@@ -14,6 +14,7 @@ from pathlib import Path
 from donor import Donor
 import compression_native
 from generate import generate
+import hacl_native
 import image_native
 import product_sources
 import sanitizer_data
@@ -69,6 +70,7 @@ def main():
     shell, _ = generate(donor, root, directory)
     product_sources.profile(root, directory)
     sanitizer_data.prepare(donor.src, directory)
+    hacl_native.inputs(root)
     for header in (root / "tools/generated").glob("*.h"):
         write_if_changed(directory / header.name, header.read_text(encoding="utf-8"), encoding="utf-8")
     sources = [shell] + [path for path, _ in product_sources.sources(root)]

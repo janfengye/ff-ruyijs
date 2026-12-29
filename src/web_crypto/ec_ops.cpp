@@ -1,6 +1,7 @@
 #include "web_crypto/ec.h"
 #include "web_crypto/cng_backend.h"
 #include "web_crypto/crypto_key.h"
+#include "web_crypto/jwk.h"
 #include "runtime/runtime.h"
 #include "js/Conversions.h"
 #include "js/Object.h"
@@ -11,16 +12,10 @@ namespace {
 enum { kSign = 2, kVerify = 3, kGenerate = 5, kDeriveKey = 6, kDeriveBits = 7, kImport = 8, kExport = 9 };
 bool IsEc(const std::string& name) { return name == "ECDSA" || name == "ECDH"; }
 // The key argument as a CryptoKey of `name` with `usage`; InvalidAccessError otherwise.
-bool UsableKey(JSContext* cx, JS::HandleObject subtle, JS::HandleValue value, const char* name, const char* usage,
-               JS::MutableHandleObject key, ec::EcKey* material) {
-  if (!value.isObject() || JS::GetClass(&value.toObject()) != &kCryptoKeyClass)
-    return CryptoTypeError(cx, "WebCrypto requires a CryptoKey");
-  key.set(&value.toObject());
-  std::string algorithm;
-  bool present = false;
-  if (!KeyAlgorithmName(cx, value, &algorithm) || !HasUsage(cx, key, usage, &present)) return false;
-  if (algorithm != name || !present) return SubtleError(cx, subtle, "InvalidAccessError");
-  return ReadEcKey(cx, key, material) || SubtleError(cx, subtle, "OperationError");
+bool UsableEcKey(JSContext* cx, JS::HandleObject subtle, JS::HandleValue value, const char* name, const char* usage,
+                 JS::MutableHandleObject key, ec::EcKey* material) {
+  return UsableKey(cx, subtle, value, name, usage, key) &&
+         (ReadEcKey(cx, key, material) || SubtleError(cx, subtle, "OperationError"));
 }
 bool Generate(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, bool ecdh, JS::MutableHandleValue result) {
   std::string curveName;
@@ -60,7 +55,7 @@ bool Sign(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, bool
   if (!known) return SubtleError(cx, subtle, "NotSupportedError");
   JS::RootedObject key(cx);
   ec::EcKey material;
-  if (!UsableKey(cx, subtle, args.get(1), "ECDSA", verify ? "verify" : "sign", &key, &material)) return false;
+  if (!UsableEcKey(cx, subtle, args.get(1), "ECDSA", verify ? "verify" : "sign", &key, &material)) return false;
   std::vector<uint8_t> data, signature;
   if (!RsaBytes(cx, args.get(verify ? 3 : 2), &data) || (verify && !RsaBytes(cx, args.get(2), &signature))) return false;
   if (verify) {
@@ -81,7 +76,7 @@ bool Secret(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, co
             std::vector<uint8_t>* secret) {
   JS::RootedObject base(cx), peer(cx);
   ec::EcKey mine, theirs;
-  if (!UsableKey(cx, subtle, args.get(1), "ECDH", usage, &base, &mine)) return false;
+  if (!UsableEcKey(cx, subtle, args.get(1), "ECDH", usage, &base, &mine)) return false;
   if (!args.get(0).isObject()) return CryptoTypeError(cx, "EcdhKeyDeriveParams requires public");
   JS::RootedObject params(cx, &args[0].toObject());
   JS::RootedValue publicValue(cx);
@@ -114,18 +109,14 @@ bool DeriveBits(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args
 }
 bool DeriveKey(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, JS::MutableHandleValue result) {
   std::string target;
-  if (!CryptoAlgorithmName(cx, args.get(2), &target)) return false;
-  if (target != "AES-CBC" && target != "AES-GCM") return SubtleError(cx, subtle, "NotSupportedError");
-  JS::RootedObject type(cx, args.get(2).isObject() ? &args[2].toObject() : nullptr);
-  JS::RootedValue lengthValue(cx);
-  double bits = 0;
-  if (!type || !JS_GetProperty(cx, type, "length", &lengthValue) || !JS::ToNumber(cx, lengthValue, &bits)) return false;
-  if (bits != 128 && bits != 192 && bits != 256) return SubtleError(cx, subtle, "OperationError");
+  std::optional<uint32_t> bits;
   std::vector<uint8_t> secret;
+  if (!ReadDerivedKeyType(cx, subtle, args.get(2), &target, &bits)) return false;
+  if (bits && *bits % 8) return SubtleError(cx, subtle, "DataError");
   if (!Secret(cx, subtle, args, "deriveKey", &secret)) return false;
-  if (secret.size() * 8 < bits) return SubtleError(cx, subtle, "OperationError");
-  secret.resize(size_t(bits) / 8);
-  return AesKeyFromRaw(cx, subtle, target, secret, JS::ToBoolean(args.get(3)), args.get(4), result);
+  if (bits && *bits / 8 > secret.size()) return SubtleError(cx, subtle, "OperationError");
+  if (bits) secret.resize(*bits / 8);
+  return DerivedKey(cx, subtle, target, args.get(2), secret, JS::ToBoolean(args.get(3)), args.get(4), result);
 }
 }  // namespace
 SubtleStatus EcOperation(JSContext* cx, JS::HandleObject subtle, unsigned operation,

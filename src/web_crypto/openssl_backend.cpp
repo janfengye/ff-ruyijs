@@ -66,6 +66,14 @@ bool Hmac(HashAlgorithm algorithm, const Bytes& key, const Bytes& data, Bytes* o
   *out = std::move(result);
   return true;
 }
+bool Pbkdf2(HashAlgorithm algorithm, const Bytes& password, const Bytes& salt, uint32_t iterations, size_t size, Bytes* out) {
+  const auto* md = Digest(algorithm);
+  if (!md || iterations > INT_MAX || size > INT_MAX || password.size() > INT_MAX || salt.size() > INT_MAX) return false;
+  const unsigned char empty = 0;
+  out->assign(size, 0);
+  return PKCS5_PBKDF2_HMAC(password.empty() ? "" : reinterpret_cast<const char*>(password.data()), int(password.size()),
+                           salt.empty() ? &empty : salt.data(), int(salt.size()), int(iterations), md, int(size), out->data()) == 1;
+}
 bool AesCbc(const Bytes& key, const Bytes& iv, const Bytes& input, bool encrypt, Bytes* out) {
   const auto* cipher = Cipher(key.size(), false);
   if (!cipher || iv.size() != 16 || input.size() > INT_MAX - 16) return false;

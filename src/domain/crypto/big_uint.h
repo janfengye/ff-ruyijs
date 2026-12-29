@@ -2,7 +2,8 @@
 #define RUYIJS_DOMAIN_CRYPTO_BIG_UINT_H
 // Fixed-capacity unsigned integers for the WebCrypto RSA key algorithms. No
 // engine or platform dependency: limbs are 32-bit so every intermediate fits
-// in uint64_t, and the capacity covers a 2048-bit modulus with its products.
+// in uint64_t, and the capacity covers a modulus of kMaxModulusBytes with its
+// products. Callers check that bound: Mul() and Add() write without one.
 // Division lives in big_uint_division.h.
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +11,8 @@
 namespace ruyijs::domain::crypto {
 
 inline constexpr size_t kLimbBits = 32;
-inline constexpr size_t kMaxLimbs = 128;  // 4096 bits
+inline constexpr size_t kMaxLimbs = 512;  // 16384 bits
+inline constexpr size_t kMaxModulusBytes = kMaxLimbs * kLimbBits / 8 / 2;
 inline constexpr uint64_t kLimbBase = 1ull << kLimbBits;
 
 // Shifts by 0..31 bits; an amount of kLimbBits or more contributes nothing, so

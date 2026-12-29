@@ -1,5 +1,5 @@
 // The one CryptoKey factory and the dictionary/usage readers every key
-// algorithm of this realm shares (RSA-OAEP, ECDSA/ECDH, AES-CBC/AES-GCM).
+// algorithm of this realm shares.
 #ifndef RUYIJS_WEB_CRYPTO_CRYPTO_KEY_H
 #define RUYIJS_WEB_CRYPTO_CRYPTO_KEY_H
 #include <cstdint>

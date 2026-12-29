@@ -59,6 +59,10 @@ target_compile_features(ruyijs_objects PRIVATE cxx_std_20)
 target_include_directories(ruyijs_objects PRIVATE src "${GENERATED}"
   "${RUYIJS_DONOR_OBJ}/dist/include" "${RUYIJS_DONOR_OBJ}/js/src" "${DONOR_SOURCE}/js/src"
   "${DONOR_SOURCE}/js/src/shell" "${SKIA_ROOT}")
+# X25519 and Ed25519 (tools/hacl_native.py): the include paths of the one unit that uses them.
+set(HACL "${PROJECT_SOURCE_DIR}/vendor/hacl-curve25519")
+set_source_files_properties("${PROJECT_SOURCE_DIR}/src/web_crypto/okp_backend.cpp" PROPERTIES INCLUDE_DIRECTORIES
+  "${HACL};${HACL}/verified;${HACL}/verified/karamel/include;${HACL}/verified/karamel/krmllib/dist/minimal")
 target_compile_definitions(ruyijs_objects PRIVATE RUYIJS_FIREFOX_SKIA MOZILLA_CLIENT MOZ_HAS_MOZGLUE EXPORT_JS_API)
 target_compile_options(ruyijs_objects PRIVATE -include "${RUYIJS_DONOR_OBJ}/js/src/js-confdefs.h"
   -fno-rtti -fno-sized-deallocation -fno-aligned-new -fPIC -ffp-contract=off -Wno-deprecated-declarations)
