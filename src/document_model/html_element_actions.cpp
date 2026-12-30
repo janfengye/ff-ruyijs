@@ -74,7 +74,8 @@ bool ClickElement(JSContext* cx, unsigned argc, JS::Value* vp) {
   entry->clickInProgress = true;
   bool allowed;
   if (!state.interaction.FireClick(element, &allowed)) return false;
-  return !allowed || ActivateFormControl(*entry);
+  // A click on what is inside a link or a button follows or submits, too.
+  return !allowed || Activate(cx, element);
 }
 bool InertElement(JSContext* cx, unsigned argc, JS::Value* vp) {
   auto args = JS::CallArgsFromVp(argc, vp);

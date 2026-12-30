@@ -23,7 +23,7 @@ enum RequestSlot {
   kBodySlot = 0, kHeadersSlot = 1, kMethodSlot = 2, kUrlSlot = 3, kModeSlot = 4,
   kCredentialsSlot = 5, kCacheSlot = 6, kRedirectSlot = 7, kSignalSlot = 8,
   kReferrerSlot = 9, kReferrerPolicySlot = 10, kIntegritySlot = 11, kKeepaliveSlot = 12,
-  kDestinationSlot = 13, kRequestSlots
+  kDestinationSlot = 13, kPrioritySlot = 14, kRequestSlots
 };
 
 bool IsRequest(JS::HandleValue value) {
@@ -123,7 +123,7 @@ bool ReadRequest(State& state, JS::HandleObject source, RequestDraft* draft,
          read(kModeSlot, &draft->mode) && read(kCredentialsSlot, &draft->credentials) &&
          read(kCacheSlot, &draft->cache) && read(kRedirectSlot, &draft->redirect) &&
          read(kReferrerSlot, &draft->referrer) &&
-         read(kReferrerPolicySlot, &draft->referrer_policy) &&
+         read(kReferrerPolicySlot, &draft->referrer_policy) && read(kPrioritySlot, &draft->priority) &&
          RequestIntegrity(cx, integrity, &draft->integrity) &&
          HeaderPairsArgument(cx, headers, &draft->headers);
 }
@@ -158,8 +158,9 @@ bool RequestNew(State& state, JS::HandleObject prototype, const RequestDraft& dr
   JS::RootedString integrity(
       cx, JS_NewUCStringCopyN(cx, draft.integrity.data(), draft.integrity.size()));
   JS::RootedString destination(cx, JS_GetEmptyString(cx));
+  JS::RootedString priority(cx, JS_NewStringCopyN(cx, draft.priority.data(), draft.priority.size()));
   if (!object || !HeaderObject(state, draft.headers, &headers) || !method || !url || !mode ||
-      !credentials || !cache || !redirect || !referrer || !policy || !integrity) return false;
+      !credentials || !cache || !redirect || !referrer || !policy || !integrity || !priority) return false;
   JS::RootedObject holder(cx, NewBodyHolder(state));
   if (!holder) return false;
   if (signal.isObject()) signal_object = &signal.toObject();
@@ -180,6 +181,7 @@ bool RequestNew(State& state, JS::HandleObject prototype, const RequestDraft& dr
   JS::SetReservedSlot(object, kIntegritySlot, JS::StringValue(integrity));
   JS::SetReservedSlot(object, kKeepaliveSlot, JS::BooleanValue(draft.keepalive));
   JS::SetReservedSlot(object, kDestinationSlot, JS::StringValue(destination));
+  JS::SetReservedSlot(object, kPrioritySlot, JS::StringValue(priority));
   body.release();
   result.set(object);
   return true;

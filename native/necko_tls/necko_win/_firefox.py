@@ -154,7 +154,7 @@ PROFILES = {
         "quic": _quic(version),
         "h3_priority": _h3_priority(version),
     }
-    for version in range(100, 161)
+    for version in range(100, 163)
 }
 FIREFOX_VERSIONS = tuple(PROFILES)
 USER_AGENT = PROFILES[DEFAULT_FIREFOX]["user_agent"]

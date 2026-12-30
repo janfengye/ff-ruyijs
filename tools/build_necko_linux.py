@@ -27,6 +27,7 @@ import zipfile
 
 import compression_native
 import necko_connect_patch
+import necko_versions_patch
 
 DEPENDENCIES = ["requests==2.34.2", "urllib3==2.7.0", "h2==4.4.1",
                 "hpack==4.2.0", "hyperframe==6.1.0", "brotli==1.2.0",
@@ -107,6 +108,9 @@ def install_packages(root, build, site):
             if text_name == necko_connect_patch.TARGET:
                 text = content.decode("utf-8").replace("\r\n", "\n")
                 content = necko_connect_patch.apply(text).encode("utf-8")
+            if text_name in necko_versions_patch.PATCHES:
+                text = content.decode("utf-8").replace("\r\n", "\n")
+                content = necko_versions_patch.apply(text_name, text).encode("utf-8")
             if text_name in PATCHES:
                 text = content.decode("utf-8").replace("\r\n", "\n")
                 for old, new in PATCHES[text_name]:
@@ -117,7 +121,7 @@ def install_packages(root, build, site):
             target = site / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
-    missing = sorted({*PATCHES, necko_connect_patch.TARGET} - set(inventory))
+    missing = sorted({*PATCHES, *necko_versions_patch.PATCHES, necko_connect_patch.TARGET} - set(inventory))
     if missing:
         raise ValueError(f"Pinned runtime lacks {missing}")
     oneshot = site / "ruyijs_necko/oneshot.py"
@@ -125,7 +129,7 @@ def install_packages(root, build, site):
     (site / necko_connect_patch.MODULE).write_bytes((root / necko_connect_patch.SOURCE).read_bytes())
     (build / "upstream.json").write_text(json.dumps({
         "archive": manifest["url"], "sha256": manifest["sha256"], "files": inventory,
-        "patched": sorted({*PATCHES, necko_connect_patch.TARGET}), "replaced": {"ruyijs_necko/oneshot.py":
+        "patched": sorted({*PATCHES, *necko_versions_patch.PATCHES, necko_connect_patch.TARGET}), "replaced": {"ruyijs_necko/oneshot.py":
                                                  "src/resource_network/necko_oneshot.py",
                                                  necko_connect_patch.MODULE: necko_connect_patch.SOURCE}},
         indent=2) + "\n", encoding="utf-8")

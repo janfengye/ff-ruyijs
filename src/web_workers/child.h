@@ -62,7 +62,8 @@ class Child final {
   bool Exchange(std::string_view request, std::string* reply);
   // importScripts' classic-script fetch: resolves `input` against `base` and
   // reads the body; *ok is false for a network error or a non-OK status.
-  using ScriptPort = bool (*)(void*, std::string_view base, std::string_view input, std::string* url,
+  using ScriptPort = bool (*)(void*, std::string_view base, std::string_view input,
+                              const char* destination, std::string* url,
                               std::string* source, bool* ok);
   void SetScriptPort(ScriptPort, void*);
   // WorkerGlobalScope.prototype own keys in Firefox's binding order, after

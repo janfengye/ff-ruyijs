@@ -13,7 +13,8 @@ struct RequestDraft {
   bool nullBody = true;
   HeaderPairs headers;
   std::string mode = "cors", credentials = "same-origin", cache = "default",
-              redirect = "follow", referrer = "about:client", referrer_policy;
+              redirect = "follow", referrer = "about:client", referrer_policy,
+              priority = "auto";
   std::u16string integrity;
   bool keepalive = false;
 };

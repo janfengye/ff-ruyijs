@@ -19,6 +19,7 @@ namespace ruyijs::execution_scheduling { class Realm; }
 namespace ruyijs::web_platform { class Realm; }
 namespace ruyijs {
 struct BrowsingContext;
+struct FrameNavigation;
 // The response's Origin-Agent-Cluster field value ("" when absent).
 inline std::string AgentClusterHeader(const resource_network::HttpResult& http) {
   for (const auto& field : http.headers) {
@@ -89,7 +90,7 @@ class PageLoad final {
   // runtime frame owner for an iframe `src` navigation. The child's Browser
   // Environment stores the URL itself: a frame has no profile model and no
   // session-history entry of its own.
-  bool LoadFrame(BrowsingContext& target, const std::string& url,
+  bool LoadFrame(BrowsingContext& target, const std::string& url, const FrameNavigation& navigation,
                  const std::string& method = "GET", const std::string& body = "",
                  const std::string& contentType = "");
   // An iframe `src` navigation as Firefox runs it: the frame keeps its current
@@ -98,7 +99,7 @@ class PageLoad final {
   // child's scripts start on their own stack. The queued task is the child's
   // completion token, so the parent's `load` waits for it; a newer load of the
   // same frame or the frame's retirement makes it do nothing.
-  bool QueueFrameLoad(BrowsingContext& target, const std::string& url);
+  bool QueueFrameLoad(BrowsingContext& target, const std::string& url, const FrameNavigation& navigation);
   // The same load path with the markup handed in directly, for an iframe
   // `srcdoc` document: the child commits `about:srcdoc` (origin inherited from
   // its creator) and the one parser produces the inline document.
@@ -215,7 +216,9 @@ class PageLoad final {
   // or there is no asynchronous transport); PreloadPending is true while it is
   // still waiting for its response. With |frame|, the request runs on that
   // frame's own asynchronous source (its Referer, cookies, Resource Timing).
-  bool StartPreload(const std::string& url, resource_network::Realm* frame = nullptr);
+  bool StartPreload(const std::string& url, resource_network::Realm* frame = nullptr, const std::string& priority = "");
+  // A script element's fetchpriority: "high", "low" or empty.
+  static bool ScriptPriority(JSContext* cx, document_model::Realm& document, JS::HandleObject script, std::string* priority);
   bool WaitForStyleSheets(BrowsingContext* context);
   bool PreloadPending(const std::string& key) const;
   static void FinishPreload(void* slot, resource_network::AsyncHttpResult&& result) noexcept;

@@ -8,12 +8,14 @@
 
 namespace ruyijs {
 namespace {
-bool DocumentURL(BrowsingContext& target,std::string* out) {
+// `blank` tells that `target` itself shows about:blank, not whose URL it borrows.
+bool DocumentURL(BrowsingContext& target,std::string* out,bool* blank=nullptr) {
   JSAutoRealm realm(target.cx,target.page);
   JS::RootedValue value(target.cx);
   if(!target.environment->URL(&value)||!value.isString())return false;
   JS::RootedString text(target.cx,value.toString());
   if(!ToUTF8(target.cx,text,out))return false;
+  if(blank)*blank=*out=="about:blank";
   if(target.parent&&(*out=="about:blank"||*out=="about:srcdoc"))return DocumentURL(*target.parent,out);
   return true;
 }
@@ -59,6 +61,13 @@ double Clock(void* opaque) {
   auto snapshot=static_cast<execution_scheduling::Realm*>(opaque)->Inspect();
   return (snapshot.epoch+snapshot.now)/1000.0;
 }
+}
+bool ReadNavigationSource(BrowsingContext& document,FrameNavigation* out) {
+  bool blank=false;
+  auto* top=&document;while(top->parent)top=top->parent;
+  if(!DocumentURL(document,&out->source,&blank)||!DocumentURL(*top,&out->site))return false;
+  out->referrer=!blank;
+  return true;
 }
 void BindHttpEnvironment(BrowsingContext& target,resource_network::Realm& network,
     execution_scheduling::Realm& scheduling) {

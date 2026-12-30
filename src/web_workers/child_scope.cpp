@@ -41,7 +41,7 @@ bool Child::ImportScripts(const JS::CallArgs& args) {
     std::string input, url, source;
     if (!text || !ToUTF8(cx_, text, &input)) return false;
     bool ok = false;
-    if (scriptPort_ && !scriptPort_(scriptContext_, url_, input, &url, &source, &ok)) {
+    if (scriptPort_ && !scriptPort_(scriptContext_, url_, input, "script", &url, &source, &ok)) {
       if (JS_IsExceptionPending(cx_)) return false;
       ok = false;
     }

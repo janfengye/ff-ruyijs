@@ -16,6 +16,7 @@ Status PrepareNativeFetch(const RequestDraft& request,const HttpContext& context
       request.credentials=="include"?Credentials::Include:Credentials::SameOrigin;
     staged.cors=request.mode=="cors";staged.mode=request.mode;
     staged.referrer=request.referrer;staged.referrerPolicy=request.referrer_policy;
+    staged.priority=request.priority;
     *options=std::move(staged);*result=std::move(record);return {};
   } catch (...) { return {ErrorCode::OutOfMemory,"Native fetch admission allocation failed"}; }
 }

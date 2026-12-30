@@ -51,6 +51,19 @@ class TopLevel;
 // EventTarget in Begin, the pref-dependent derived interfaces at the start of
 // Finish) -> Browser Environment -> Document Model -> Window attach -> event
 // ports -> frame port.
+// What one navigation of a frame takes from the moment it starts: a later change
+// to the element, or to the document that started it, does not reach it.
+struct FrameNavigation {
+  // The iframe's referrerpolicy attribute, lower-case and "" unless valid.
+  std::string containerPolicy;
+  // The referrer policy of the request: the attribute's for a `src` load, none
+  // for a navigation by script, link or form.
+  std::string referrerPolicy;
+  // The document that started it and its top-level site; empty is the frame's own.
+  std::string source, site;
+  // False when an about:blank document started it, which names no referrer.
+  bool referrer = true;
+};
 struct BrowsingContext {
   BrowsingContext(JSContext* context, JS::HandleObject global);
   ~BrowsingContext();  // Unbinds the ports before the owners are destroyed.
@@ -141,6 +154,9 @@ struct BrowsingContext {
   // element in the parent document, for the frame-lifecycle bookkeeping.
   BrowsingContext* parent = nullptr;
   document_model::NodeKey frame_element;
+  // The navigation that made this frame's document, which location.reload()
+  // repeats, and the one its queued load will run.
+  FrameNavigation navigation, queuedNavigation;
   // This top-level document was loaded by a navigation the browser started
   // (host "navigate", or a reload of such a document); location.reload()
   // repeats it the same way (PageLoad::RequestNavigation).
@@ -158,7 +174,8 @@ class Frames final {
   // Runtime frame-load port: runs the one page-load coordinator against a
   // child context's owners. The runtime coordinator binds it after the
   // coordinator exists and clears it before that coordinator is destroyed.
-  using LoadPort = bool (*)(void* context, BrowsingContext& target, const std::string& url);
+  using LoadPort = bool (*)(void* context, BrowsingContext& target, const std::string& url,
+                            const FrameNavigation& navigation);
   // Runtime inline-document port for iframe `srcdoc`: the same coordinator
   // runs the same parse/execute/lifecycle path with the markup handed in
   // directly instead of fetched from the resource owner.
@@ -213,7 +230,9 @@ class Frames final {
   // keeps a valid detached realm instead of a dangling one.
   static bool Create(void* parent, JS::HandleObject element, document_model::NodeKey key,
                      JS::MutableHandleObject window, JS::MutableHandleObject document);
-  static void Discard(void* context, document_model::NodeKey key);
+  static bool Discard(void* context, document_model::NodeKey key, bool moved);
+  // document_model::HyperlinkPort of the context whose link it is.
+  static bool Follow(void* context, const std::string& url, const std::string& target, const std::string& policy, bool here);
   // Runtime frame-navigation port (document_model::FrameNavigate): the first
   // load of a newly linked frame (`initial`) or a committed change to its
   // `src`/`srcdoc` navigates the context that element already has. This is the
@@ -221,7 +240,19 @@ class Frames final {
   // completes its about:blank document instead.
   static bool Navigate(void* context, JS::HandleObject element, document_model::NodeKey key,
                        bool initial);
+  // Reads what a navigation of `target` by script, link or form takes from this
+  // moment. `starter` is the document that starts it (null: the frame's own); a
+  // reload repeats the request that made the current document.
+  bool StartNavigation(BrowsingContext& target, BrowsingContext* starter, bool reload, FrameNavigation* out);
  private:
+  // The context a link's target names from `source`; null for a new tab, which
+  // there is none of here.
+  BrowsingContext* Named(BrowsingContext& source, const std::string& target);
+  // Set while Follow navigates: the link's document and its referrer policy.
+  BrowsingContext* linkSource_ = nullptr;
+  std::string linkPolicy_;
+  // The live context whose script is running, null outside of script.
+  BrowsingContext* Caller(BrowsingContext& target);
   // Product bound on child contexts per Context. This engine has no
   // GC-driven realm reclamation, so a retired realm is kept alive on purpose
   // and the same budget covers live and retired contexts together.
@@ -234,7 +265,7 @@ class Frames final {
   // leaves the child at about:blank and `*loaded` false; a failed child load
   // never propagates into the parent document (see docs/DEVIATIONS.md D8).
   bool LoadChild(BrowsingContext& parent, BrowsingContext& child, const std::string& reference,
-                 bool* loaded);
+                 const std::string& policy, bool* loaded);
   // Produces an inline `srcdoc` document in the child's own context through the
   // one coordinator; a failure is dropped here for the same reason.
   bool LoadChildHtml(BrowsingContext& child, const std::string& html);

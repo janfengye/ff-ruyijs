@@ -28,7 +28,13 @@ struct LayoutNodeSource;
 // cleared before teardown.
 using FrameCreate = bool (*)(void* context, JS::HandleObject element, NodeKey key,
                              JS::MutableHandleObject window, JS::MutableHandleObject document);
-using FrameDiscard = void (*)(void* context, NodeKey key);
+// `moved` is a frame that comes back elsewhere in the tree; false keeps it as it is.
+using FrameDiscard = bool (*)(void* context, NodeKey key, bool moved);
+// Follows a hyperlink of `source`'s document: `target` is the link's target
+// attribute, `policy` the referrer policy it asks for. A target that is no
+// frame of the page opens in the link's own when `here`, else nowhere.
+using HyperlinkPort = bool (*)(void* context, const std::string& url, const std::string& target,
+                               const std::string& policy, bool here);
 // A committed change to the `src` of an element that owns a live frame
 // context. The runtime frame owner reads the new value through Attribute and
 // navigates that existing context through the one page-load coordinator; a
@@ -86,7 +92,10 @@ struct ImageLoadOutcome {
   std::string bytes;
 };
 using ImageLoadDone = void (*)(void* request, const ImageLoadOutcome& outcome);
+// `policy` and `priority` are the element's referrerpolicy and fetchpriority,
+// lower-case and empty unless valid.
 using ImageLoadPort = void (*)(void* context, const std::string& url, const std::string& referer,
+                               const std::string& policy, const std::string& priority,
                                ImageLoadDone done, void* request);
 // Canvas owner (docs/owners/CANVAS.md): a canvas element's width or height
 // content attribute was set or removed. `width`/`height` are the current
@@ -119,7 +128,9 @@ bool Editing(JSContext*, JS::HandleObject element, bool* editing);
 // `target`'s element ancestors, inclusive, from the root element down.
 bool ElementPath(JSContext*, JS::HandleObject target, JS::MutableHandleObjectVector path);
 // The click's activation behavior: form control activation or hyperlink.
-bool Activate(JSContext*, JS::HandleObject target);
+// Without `ancestors` only what `target` itself does (a click that does not bubble).
+// `user` is the host's click: there is one tab, so a link for a new one opens here.
+bool Activate(JSContext*, JS::HandleObject target, bool ancestors = true, bool user = false);
 // Enter in a text input: click the default button, else submit the form.
 bool ImplicitSubmit(JSContext*, JS::HandleObject element, double time_ms);
 class Realm final {
@@ -148,6 +159,7 @@ class Realm final {
   // Bound by the shared coordinator after installation; cleared before teardown.
   // The element lifecycle of every iframe of this realm's main document is
   // driven by the unique tree's own structural-change notices.
+  void SetHyperlinkPort(HyperlinkPort port, void* context);
   void SetFrameLifecycle(FrameCreate create, FrameDiscard discard, FrameNavigate navigate,
                          void* context);
   // Bound by the shared coordinator after installation; cleared before teardown.

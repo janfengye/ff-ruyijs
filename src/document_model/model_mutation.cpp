@@ -28,7 +28,7 @@ void Model::SetMutationSink(void (*sink)(void*), void* context) noexcept {
   impl_->mutationSink = sink;
   impl_->mutationSinkContext = context;
 }
-void Model::SetStructureSink(void (*sink)(void*, DocumentId, const std::vector<NodeKey>&),
+void Model::SetStructureSink(void (*sink)(void*, DocumentId, const std::vector<NodeKey>&, const std::vector<NodeKey>&),
                              void* context) noexcept {
   if (!impl_) return;
   impl_->structureSink = sink;
@@ -131,7 +131,8 @@ void Model::Impl::NoteRemovedKeys(const NodeKey& parent, const std::vector<NodeK
                                   const NodeKey& previous, const NodeKey& next) {
   if (removed.empty()) return;
   // A removal can disconnect a frame whose context must be retired; the
-  // inserted-scope list stays empty.
+  // inserted-scope list stays empty. A move reports its removal here with the
+  // node already in its new place.
   NotifyStructure(parent.document, {}, removed);
   NoteStyle(parent, MutationKind::ChildList);
   if (!mutationRecording) return;

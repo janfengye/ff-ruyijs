@@ -83,6 +83,9 @@ Status Model::InsertItems(NodeKey target, InsertMode mode, const std::vector<Ite
     const NodeKey parent_key = Key(target.document, parent);
     std::vector<domain::NodeId> created;
     created.reserve(items.size());
+    // Nodes that leave another place of this document: reported once all are in place.
+    struct Moved { NodeKey parent, node, previous, next; };
+    std::vector<Moved> moved;
     // One ordered pass: a Text is created here, a node from another document of
     // this owner is adopted and inserted by the one pre-insertion adoption
     // implementation, and a same-document node is inserted in place. Every item
@@ -128,13 +131,17 @@ Status Model::InsertItems(NodeKey target, InsertMode mode, const std::vector<Ite
       created.push_back(item.node.node);
       const NodeKey old_parent = Key(item.node.document, owner.require(item.node.node).parent_id());
       const int old_idx = !Null(old_parent) ? owner.require(old_parent.node).index_of_child(item.node.node) : -1;
+      if (!Null(old_parent)) {
+        moved.push_back({old_parent, item.node, {}, {}});
+        State().Neighbours(old_parent, item.node.node, &moved.back().previous, &moved.back().next);
+      }
       owner.insert_before(parent,item.node.node,before);
       if (!Null(old_parent) && old_idx >= 0)
         State().NoteRangeRemove(old_parent, item.node.node, uint32_t(old_idx));
       const int ins_idx = owner.require(parent).index_of_child(item.node.node);
       if (ins_idx >= 0) State().NoteRangeInsert(parent_key, uint32_t(ins_idx), 1);
-      if (!Null(old_parent)) State().NoteStyle(old_parent, MutationKind::ChildList);
     }
+    for (const Moved& node : moved) State().NoteRemoved(node.parent, {node.node.node}, node.previous, node.next);
     if (mode == InsertMode::ReplaceWith)
       State().NoteReplace(parent_key, created, {target.node});
     else

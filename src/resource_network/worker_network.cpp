@@ -67,13 +67,19 @@ bool Realm::InstallWorkerNetwork(PageHelpers& helpers, JS::HandleObject globalSc
          InstallWebTransport(s, helpers) &&
          InstallFetch(s, helpers, globalScopePrototype, "WorkerGlobalScope") && ConfigureExposure();
 }
-bool Realm::FetchWorkerScript(std::string_view base, std::string_view input, std::string* url,
-                              std::string* source, bool* ok) {
+bool Realm::FetchWorkerScript(std::string_view base, std::string_view input, const char* destination,
+                              std::string* url, std::string* source, bool* ok) {
   *ok = false;
   if (!state_ || !state_->workerScope) return false;
   if (!ResolveURL(base, input, url)) return true;
   HttpResult result;
-  if (!PerformHttp(state_->resources, "GET", *url, {{"Accept", "*/*"}}, std::string(), &result)) {
+  HttpOptions options;
+  options.initiator = "fetch";
+  options.destination = destination;
+  // importScripts names the Worker's script as its referrer, not the page.
+  if (options.destination == "script" && base.rfind("http", 0) == 0) options.source = base;
+  if (!PerformHttp(state_->resources, "GET", *url, {{"Accept", "*/*"}}, std::string(), &result,
+                   RedirectMode::Follow, options)) {
     JS_ClearPendingException(state_->cx);
     return true;
   }

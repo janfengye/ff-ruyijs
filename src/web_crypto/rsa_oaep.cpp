@@ -20,18 +20,36 @@ bool ReadKey(JSContext* cx, JS::HandleObject subtle, JS::HandleObject key, rsa::
 }
 }  // namespace
 
-bool RsaCryptOperation(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, bool encrypt,
-                       JS::MutableHandleValue result) {
-  JS::RootedObject key(cx);
+bool RsaOaepTransform(JSContext* cx, JS::HandleObject subtle, JS::HandleValue algorithm, JS::HandleObject key,
+                      const std::vector<uint8_t>& data, bool encrypt, std::vector<uint8_t>* out) {
+  std::string name;
+  JS::RootedValue keyValue(cx, JS::ObjectValue(*key));
+  if (!KeyAlgorithmName(cx, keyValue, &name)) return false;
+  if (name != "RSA-OAEP") return SubtleError(cx, subtle, "InvalidAccessError");
+  std::vector<uint8_t> label;
+  if (algorithm.isObject()) {  // a string names the algorithm without a label
+    JS::RootedObject params(cx, &algorithm.toObject()), buffer(cx);
+    JS::RootedValue value(cx);
+    if (!JS_GetProperty(cx, params, "label", &value)) return false;
+    if (!value.isUndefined()) {
+      if (!CryptoBuffer(cx, value, &buffer)) { JS_ClearPendingException(cx); return SubtleError(cx, subtle, "OperationError"); }
+      if (!RsaBytes(cx, value, &label)) return false;
+    }
+  }
   rsa::RsaKey material;
   rsa::OaepHash hash;
+  if (!ReadKey(cx, subtle, key, &material, &hash)) return false;
+  return (encrypt ? rsa::RsaOaepEncrypt(material, hash, data.data(), data.size(), label, RsaRandom, out)
+                  : rsa::RsaOaepDecrypt(material, hash, data.data(), data.size(), label, out)) ||
+         SubtleError(cx, subtle, "OperationError");
+}
+
+bool RsaCryptOperation(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, bool encrypt,
+                       JS::MutableHandleValue result) {
+  JS::RootedObject key(cx, &args[1].toObject());  // checked with its usage by the caller
   std::vector<uint8_t> input, output;
-  if (!UsableKey(cx, subtle, args.get(1), "RSA-OAEP", encrypt ? "encrypt" : "decrypt", &key) ||
-      !ReadKey(cx, subtle, key, &material, &hash) || !RsaBytes(cx, args.get(2), &input)) return false;
-  const bool ok = encrypt
-      ? rsa::RsaOaepEncrypt(material, hash, input.data(), input.size(), RsaRandom, &output)
-      : rsa::RsaOaepDecrypt(material, hash, input.data(), input.size(), &output);
-  return ok ? ReturnBytes(cx, output, result) : SubtleError(cx, subtle, "OperationError");
+  return RsaBytes(cx, args.get(2), &input) && RsaOaepTransform(cx, subtle, args.get(0), key, input, encrypt, &output) &&
+         ReturnBytes(cx, output, result);
 }
 
 bool RsaSignOperation(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, const std::string& name,

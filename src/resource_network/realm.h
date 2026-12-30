@@ -70,8 +70,10 @@ class Realm final {
   // importScripts: one GET of a classic script through the same PerformHttp
   // path (remote to the parent Context), `input` resolved against `base`.
   // *ok is false for an invalid URL, a network error or a non-2xx status.
-  bool FetchWorkerScript(std::string_view base, std::string_view input, std::string* url,
-                         std::string* source, bool* ok);
+  // `destination` is the Sec-Fetch-Dest: "script" for importScripts, the
+  // Worker's kind for the script it starts with.
+  bool FetchWorkerScript(std::string_view base, std::string_view input, const char* destination,
+                         std::string* url, std::string* source, bool* ok);
   // Parent side: one network frame from a Worker this realm's document
   // created (a context read or one whole request), answered from this realm's
   // model by the same PerformHttp a Window fetch uses.

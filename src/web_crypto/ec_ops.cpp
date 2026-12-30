@@ -32,7 +32,7 @@ bool Generate(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, 
              !ReadKeyUsages(cx, subtle, args.get(2), {"sign", "verify"}, {"sign"}, &privateUsages, &privateCount)) {
     return false;
   }
-  const ec::EcCurve* curve = ec::EcCurveNamed(curveName);
+  const ec::EcCurve* curve = ec::EcCurveNamed(UpperCurve(curveName));
   if (!curve) return SubtleError(cx, subtle, "NotSupportedError");
   if (!privateCount) return SubtleError(cx, subtle, "SyntaxError");
   ec::EcKey key;

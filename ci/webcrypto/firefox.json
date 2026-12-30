@@ -966,5 +966,1423 @@ true,
 "kdf import jwk use": "ERR DataError",
 "kdf import jwk alg": "ERR DataError",
 "kdf import jwk wrong kty": "secret"
+},
+"modes": {
+"AES-CTR generate 128": "sha256:44dc27846ed8f5d853c12b99955aa631",
+"AES-CTR generate 192": "sha256:0026e34ea70785de86d5cb69986eb8ca",
+"AES-CTR generate 256": "sha256:5940f418d83589d83081a5466d8cafc1",
+"AES-CTR generate 100": "ERR OperationError",
+"AES-CTR generate 0": "ERR OperationError",
+"AES-CTR generate no length": "ERR TypeError",
+"AES-CTR generate string": "ERR SyntaxError",
+"AES-CTR generate no usages": "ERR SyntaxError",
+"AES-CTR generate usage encrypt": [
+"secret",
+false,
+"{\"name\":\"AES-CTR\",\"length\":128}",
+"encrypt"
+],
+"AES-CTR generate usage sign": "ERR SyntaxError",
+"AES-CTR generate usage wrapKey": [
+"secret",
+false,
+"{\"name\":\"AES-CTR\",\"length\":128}",
+"wrapKey"
+],
+"AES-CTR generate usage deriveKey": "ERR SyntaxError",
+"AES-CTR generate usage nope": "ERR SyntaxError",
+"AES-CTR import 16": "sha256:fe103ffcca131fd1ef592efa3bba63cd",
+"AES-CTR import 24": "sha256:de5cb185db611a55c80abc1fadab2231",
+"AES-CTR import 32": "sha256:6e9eda6c12dfcf48674a276bc1b11b35",
+"AES-CTR import 15": "ERR DataError",
+"AES-CTR import 0": "ERR DataError",
+"AES-CTR export raw": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4",
+"AES-CTR export jwk": "sha256:d2118f29a49c44bcf06a24f3039af2f8",
+"AES-CTR export spki": "ERR NotSupportedError",
+"AES-CTR export pkcs8": "ERR NotSupportedError",
+"AES-CTR export not extractable": "ERR InvalidAccessError",
+"AES-CTR jwk plain": "sha256:fe103ffcca131fd1ef592efa3bba63cd",
+"AES-CTR jwk alg": "sha256:fe103ffcca131fd1ef592efa3bba63cd",
+"AES-CTR jwk wrong alg": "ERR DataError",
+"AES-CTR jwk use enc": "sha256:fe103ffcca131fd1ef592efa3bba63cd",
+"AES-CTR jwk use sig": "ERR DataError",
+"AES-CTR jwk ext": "ERR DataError",
+"AES-CTR jwk ops": "ERR DataError",
+"AES-CTR jwk no k": "ERR DataError",
+"AES-CTR jwk kty RSA": "sha256:fe103ffcca131fd1ef592efa3bba63cd",
+"AES-CTR import spki": "ERR NotSupportedError",
+"AES-CTR import usage sign": "ERR SyntaxError",
+"AES-CTR import usage encrypt": [
+"secret",
+true,
+"{\"name\":\"AES-CTR\",\"length\":128}",
+"encrypt"
+],
+"AES-CTR import no usages": "ERR SyntaxError",
+"AES-KW generate 128": [
+[
+"secret",
+true,
+"{\"name\":\"AES-KW\",\"length\":128}",
+"wrapKey,unwrapKey"
+],
+16
+],
+"AES-KW generate 192": [
+[
+"secret",
+true,
+"{\"name\":\"AES-KW\",\"length\":192}",
+"wrapKey,unwrapKey"
+],
+24
+],
+"AES-KW generate 256": [
+[
+"secret",
+true,
+"{\"name\":\"AES-KW\",\"length\":256}",
+"wrapKey,unwrapKey"
+],
+32
+],
+"AES-KW generate 100": "ERR OperationError",
+"AES-KW generate 0": "ERR OperationError",
+"AES-KW generate no length": "ERR TypeError",
+"AES-KW generate string": "ERR SyntaxError",
+"AES-KW generate no usages": "ERR SyntaxError",
+"AES-KW generate usage encrypt": "ERR SyntaxError",
+"AES-KW generate usage sign": "ERR SyntaxError",
+"AES-KW generate usage wrapKey": [
+"secret",
+false,
+"{\"name\":\"AES-KW\",\"length\":128}",
+"wrapKey"
+],
+"AES-KW generate usage deriveKey": "ERR SyntaxError",
+"AES-KW generate usage nope": "ERR SyntaxError",
+"AES-KW import 16": [
+"secret",
+true,
+"{\"name\":\"AES-KW\",\"length\":128}",
+"wrapKey,unwrapKey"
+],
+"AES-KW import 24": [
+"secret",
+true,
+"{\"name\":\"AES-KW\",\"length\":192}",
+"wrapKey,unwrapKey"
+],
+"AES-KW import 32": [
+"secret",
+true,
+"{\"name\":\"AES-KW\",\"length\":256}",
+"wrapKey,unwrapKey"
+],
+"AES-KW import 15": "ERR DataError",
+"AES-KW import 0": "ERR DataError",
+"AES-KW export raw": "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4",
+"AES-KW export jwk": "sha256:a64e0c713c8feae738742182bd69756b",
+"AES-KW export spki": "ERR NotSupportedError",
+"AES-KW export pkcs8": "ERR NotSupportedError",
+"AES-KW export not extractable": "ERR InvalidAccessError",
+"AES-KW jwk plain": [
+"secret",
+true,
+"{\"name\":\"AES-KW\",\"length\":128}",
+"wrapKey,unwrapKey"
+],
+"AES-KW jwk alg": [
+"secret",
+true,
+"{\"name\":\"AES-KW\",\"length\":128}",
+"wrapKey,unwrapKey"
+],
+"AES-KW jwk wrong alg": "ERR DataError",
+"AES-KW jwk use enc": [
+"secret",
+true,
+"{\"name\":\"AES-KW\",\"length\":128}",
+"wrapKey,unwrapKey"
+],
+"AES-KW jwk use sig": "ERR DataError",
+"AES-KW jwk ext": "ERR DataError",
+"AES-KW jwk ops": "ERR DataError",
+"AES-KW jwk no k": "ERR DataError",
+"AES-KW jwk kty RSA": [
+"secret",
+true,
+"{\"name\":\"AES-KW\",\"length\":128}",
+"wrapKey,unwrapKey"
+],
+"AES-KW import spki": "ERR NotSupportedError",
+"AES-KW import usage sign": "ERR SyntaxError",
+"AES-KW import usage encrypt": "ERR SyntaxError",
+"AES-KW import no usages": "ERR SyntaxError",
+"ctr 128 0": [
+"",
+true
+],
+"ctr 128 1": [
+"ec",
+true
+],
+"ctr 128 16": [
+"ec8bd16684435681caed5038bec5c38d",
+true
+],
+"ctr 128 17": [
+"ec8bd16684435681caed5038bec5c38d46",
+true
+],
+"ctr 128 64": "sha256:0548d5ecc1906159e3325ce1f2503c62",
+"ctr 128 100": "sha256:13569504cc5810bd91fc3219f5f4af67",
+"ctr 192 0": [
+"",
+true
+],
+"ctr 192 1": [
+"71",
+true
+],
+"ctr 192 16": [
+"717a23d32531a9059e293c05d9b61b48",
+true
+],
+"ctr 192 17": [
+"717a23d32531a9059e293c05d9b61b48d7",
+true
+],
+"ctr 192 64": "sha256:3ccb72bc4e848c5054eaf87f682dab39",
+"ctr 192 100": "sha256:ed7b36e37f4682e8c3ca5d79ff66ee8e",
+"ctr 256 0": [
+"",
+true
+],
+"ctr 256 1": [
+"0b",
+true
+],
+"ctr 256 16": [
+"0bd873e445343c0266a5cd589c3ba76b",
+true
+],
+"ctr 256 17": [
+"0bd873e445343c0266a5cd589c3ba76b2a",
+true
+],
+"ctr 256 64": "sha256:ed488c2225609e56f59dfa3810296590",
+"ctr 256 100": "sha256:8b88eb6e6235103373f779987d2a3438",
+"ctr length 0": "ERR OperationError",
+"ctr length 1": "ERR OperationError",
+"ctr length 2": "ERR OperationError",
+"ctr length 3": "ERR OperationError",
+"ctr length 4": "sha256:11b5713bb967cc6404098025bf79b4b3",
+"ctr length 7": "sha256:98ad7c50442171d6fbfc027013d00083",
+"ctr length 8": "sha256:fbbbbb484430957ed96bf36952d60b27",
+"ctr length 9": "sha256:9bf3e222556c57e63220778b6daf8d44",
+"ctr length 32": "sha256:9bf3e222556c57e63220778b6daf8d44",
+"ctr length 63": "sha256:9bf3e222556c57e63220778b6daf8d44",
+"ctr length 64": "sha256:9bf3e222556c57e63220778b6daf8d44",
+"ctr length 127": "sha256:9bf3e222556c57e63220778b6daf8d44",
+"ctr length 128": "sha256:9bf3e222556c57e63220778b6daf8d44",
+"ctr length 129": "ERR OperationError",
+"ctr length 256": "ERR SyntaxError",
+"ctr length -1": "ERR SyntaxError",
+"ctr length 300": "ERR SyntaxError",
+"ctr wrap all ones 2": "ERR OperationError",
+"ctr wrap all ones 3": "ERR OperationError",
+"ctr wrap all ones 4": "sha256:5ccbf9238ca28bb51b5b2c57eca3a8a8",
+"ctr wrap all ones 8": "sha256:85474801371658c3f19e4ed40d7964cf",
+"ctr wrap all ones 16": "sha256:7d431e8d899dd85dcc920c00ef119292",
+"ctr wrap all ones 128": "sha256:8923f9ee5c1aa1166cce816361bf2601",
+"ctr wrap low ones 2": "ERR OperationError",
+"ctr wrap low ones 3": "ERR OperationError",
+"ctr wrap low ones 4": "sha256:cfc2752be74cd0fb9c14f2474a712ca4",
+"ctr wrap low ones 8": "sha256:0e08c7ed667df7a068b3afa5a25b88dc",
+"ctr wrap low ones 16": "sha256:6932324a5c55acdf517c718fb6b6095d",
+"ctr wrap low ones 128": "sha256:6932324a5c55acdf517c718fb6b6095d",
+"ctr wrap low two bytes 2": "ERR OperationError",
+"ctr wrap low two bytes 3": "ERR OperationError",
+"ctr wrap low two bytes 4": "sha256:81b8c5f1143dbf7d48640f3b3501825d",
+"ctr wrap low two bytes 8": "sha256:9488f47a21cea0b2bb3e04f603fd5c79",
+"ctr wrap low two bytes 16": "sha256:d66e6c56f3f37acf27dce6c1f436621a",
+"ctr wrap low two bytes 128": "sha256:40c04ab321e705ee77683f2df54432c1",
+"ctr wrap near 2": "ERR OperationError",
+"ctr wrap near 3": "ERR OperationError",
+"ctr wrap near 4": "sha256:2a2efa89c8506f17798fc292f660d881",
+"ctr wrap near 8": "sha256:b09d8d7869b7e02c5c16845501218f84",
+"ctr wrap near 16": "sha256:f6a517b4413642e91945a49fb1836485",
+"ctr wrap near 128": "sha256:f6a517b4413642e91945a49fb1836485",
+"ctr length 2 data 16": "7df06519069bb382067db60aed403606",
+"ctr length 2 data 32": "7df06519069bb382067db60aed403606276503c5b822241e065bd00403b9bd1f",
+"ctr length 2 data 33": "ERR OperationError",
+"ctr length 2 data 48": "ERR OperationError",
+"ctr length 2 data 64": "ERR OperationError",
+"ctr length 2 data 65": "ERR OperationError",
+"ctr counter bytes 0": "ERR OperationError",
+"ctr counter bytes 8": "ERR OperationError",
+"ctr counter bytes 15": "ERR OperationError",
+"ctr counter bytes 17": "ERR OperationError",
+"ctr no counter": "ERR SyntaxError",
+"ctr no length": "ERR SyntaxError",
+"ctr string": "ERR SyntaxError",
+"ctr other key": "ERR InvalidAccessError",
+"cbc with ctr key": "ERR InvalidAccessError",
+"ctr without usage": "ERR InvalidAccessError",
+"ctr big": [
+100000,
+"b609d0d93f31dd0d0d63d58d33ee6c51e8146421c4f3b76e538269ddf9dd816d"
+],
+"wrap kw aes raw": "414f06a566930aef30143e0def95c2811f00c02ce652ca7323a3aab862f6030d0f8a8405997ae91e",
+"unwrap kw aes raw": [
+[
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":256}",
+"encrypt,decrypt"
+],
+true
+],
+"wrap kw aes jwk": "ERR DataError",
+"wrap kw aes pkcs8": "ERR NotSupportedError",
+"wrap kw aes spki": "ERR NotSupportedError",
+"wrap kw hmac20 raw": "ERR DataError",
+"wrap kw hmac20 jwk": "ERR DataError",
+"wrap kw hmac20 pkcs8": "ERR NotSupportedError",
+"wrap kw hmac20 spki": "ERR NotSupportedError",
+"wrap kw hmac32 raw": "2389e80e4ec6f317ecbcde353306a8a88475564ddf415340fd7030d0bbcfefb651ef1c3bdf9c79db",
+"unwrap kw hmac32 raw": "sha256:a745b7e2a985d6dbfa7250140df3da2b",
+"wrap kw hmac32 jwk": "ERR DataError",
+"wrap kw hmac32 pkcs8": "ERR NotSupportedError",
+"wrap kw hmac32 spki": "ERR NotSupportedError",
+"wrap kw ed raw": "ERR NotSupportedError",
+"wrap kw ed jwk": "ERR DataError",
+"wrap kw ed pkcs8": "sha256:f562a428105bf98bf87c7e93c418181e",
+"unwrap kw ed pkcs8": [
+[
+"private",
+true,
+"{\"name\":\"Ed25519\"}",
+"sign"
+],
+true
+],
+"wrap kw ed spki": "ERR NotSupportedError",
+"wrap kw edpub raw": "baf17101e223b7c02901ef5eb95a2bea81eb17a1af6ec936cd490f7578929a772a6779936a97f497",
+"unwrap kw edpub raw": [
+[
+"public",
+true,
+"{\"name\":\"Ed25519\"}",
+"verify"
+],
+true
+],
+"wrap kw edpub jwk": "ERR DataError",
+"wrap kw edpub pkcs8": "ERR NotSupportedError",
+"wrap kw edpub spki": "ERR DataError",
+"wrap kw rsa raw": "ERR NotSupportedError",
+"wrap kw rsa jwk": "ERR DataError",
+"wrap kw rsa pkcs8": "ERR DataError",
+"wrap kw rsa spki": "ERR NotSupportedError",
+"wrap kw ecpub raw": "ERR DataError",
+"wrap kw ecpub jwk": "ERR DataError",
+"wrap kw ecpub pkcs8": "ERR NotSupportedError",
+"wrap kw ecpub spki": "ERR DataError",
+"wrap kw256 aes raw": "cffe335f901c7726a1c49c22fbeb42d93ae3961e31be4771c66202cabd7e19c5563b940ebb84480c",
+"unwrap kw256 aes raw": [
+[
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":256}",
+"encrypt,decrypt"
+],
+true
+],
+"wrap kw256 aes jwk": "ERR DataError",
+"wrap kw256 aes pkcs8": "ERR NotSupportedError",
+"wrap kw256 aes spki": "ERR NotSupportedError",
+"wrap kw256 hmac20 raw": "ERR DataError",
+"wrap kw256 hmac20 jwk": "ERR DataError",
+"wrap kw256 hmac20 pkcs8": "ERR NotSupportedError",
+"wrap kw256 hmac20 spki": "ERR NotSupportedError",
+"wrap kw256 hmac32 raw": "5639d3fa6ea656e99f9ac3ca4e53fff51bb07519b00d1ce9a1e30e57f5aa3b0636fa8d8f2a360cac",
+"unwrap kw256 hmac32 raw": "sha256:a745b7e2a985d6dbfa7250140df3da2b",
+"wrap kw256 hmac32 jwk": "ERR DataError",
+"wrap kw256 hmac32 pkcs8": "ERR NotSupportedError",
+"wrap kw256 hmac32 spki": "ERR NotSupportedError",
+"wrap kw256 ed raw": "ERR NotSupportedError",
+"wrap kw256 ed jwk": "ERR DataError",
+"wrap kw256 ed pkcs8": "sha256:0d11c05f730db57d7925a8e489eaf8b3",
+"unwrap kw256 ed pkcs8": [
+[
+"private",
+true,
+"{\"name\":\"Ed25519\"}",
+"sign"
+],
+true
+],
+"wrap kw256 ed spki": "ERR NotSupportedError",
+"wrap kw256 edpub raw": "6e0e9378dd7b166e957c2f7c740833ff2be297349d745c62a355451b2dc5f40a7f66d5593364aa34",
+"unwrap kw256 edpub raw": [
+[
+"public",
+true,
+"{\"name\":\"Ed25519\"}",
+"verify"
+],
+true
+],
+"wrap kw256 edpub jwk": "ERR DataError",
+"wrap kw256 edpub pkcs8": "ERR NotSupportedError",
+"wrap kw256 edpub spki": "ERR DataError",
+"wrap kw256 rsa raw": "ERR NotSupportedError",
+"wrap kw256 rsa jwk": "ERR DataError",
+"wrap kw256 rsa pkcs8": "ERR DataError",
+"wrap kw256 rsa spki": "ERR NotSupportedError",
+"wrap kw256 ecpub raw": "ERR DataError",
+"wrap kw256 ecpub jwk": "ERR DataError",
+"wrap kw256 ecpub pkcs8": "ERR NotSupportedError",
+"wrap kw256 ecpub spki": "ERR DataError",
+"wrap ctr aes raw": "6be296e14cdd678d75e925e54d1db283455b459a680011d179ab969f8671a460",
+"unwrap ctr aes raw": [
+[
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":256}",
+"encrypt,decrypt"
+],
+true
+],
+"wrap ctr aes jwk": [
+122,
+"dc3f893d390fdeec68b67724fc60e7f750a5fe43a573610078705696cee63859"
+],
+"unwrap ctr aes jwk": [
+[
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":256}",
+"encrypt,decrypt"
+],
+true
+],
+"wrap ctr aes pkcs8": "ERR NotSupportedError",
+"wrap ctr aes spki": "ERR NotSupportedError",
+"wrap ctr hmac20 raw": "0bd873e445343c0266a5cd589c3ba76b2a191718",
+"unwrap ctr hmac20 raw": "sha256:a7c7d9d83595dc03134282d712f04c4c",
+"wrap ctr hmac20 jwk": [
+98,
+"4f23efe8180f3fe94f3569ab398d870daa1f6d07b9027e4558301006cd8daf23"
+],
+"unwrap ctr hmac20 jwk": "sha256:a7c7d9d83595dc03134282d712f04c4c",
+"wrap ctr hmac20 pkcs8": "ERR NotSupportedError",
+"wrap ctr hmac20 spki": "ERR NotSupportedError",
+"wrap ctr hmac32 raw": "0bd873e445343c0266a5cd589c3ba76b2a191718dff283a7fc9c30814baea94d",
+"unwrap ctr hmac32 raw": "sha256:a745b7e2a985d6dbfa7250140df3da2b",
+"wrap ctr hmac32 jwk": [
+107,
+"3c08c8eaa1adc1ddc360b421d61aa04689b34f72e73c0a753cd893703b5ea68a"
+],
+"unwrap ctr hmac32 jwk": "sha256:a745b7e2a985d6dbfa7250140df3da2b",
+"wrap ctr hmac32 pkcs8": "ERR NotSupportedError",
+"wrap ctr hmac32 spki": "ERR NotSupportedError",
+"wrap ctr ed raw": "ERR NotSupportedError",
+"wrap ctr ed jwk": [
+175,
+"38c41ba4fe8e18b9dfa1d9aa9ab1bd2a580e87f7fc5750cab9c75d333716d326"
+],
+"unwrap ctr ed jwk": [
+[
+"private",
+true,
+"{\"name\":\"Ed25519\"}",
+"sign"
+],
+true
+],
+"wrap ctr ed pkcs8": "sha256:eef047b1f77c3276e79c8ea54d6201fd",
+"unwrap ctr ed pkcs8": [
+[
+"private",
+true,
+"{\"name\":\"Ed25519\"}",
+"sign"
+],
+true
+],
+"wrap ctr ed spki": "ERR NotSupportedError",
+"wrap ctr edpub raw": "dc85e5f0dba61c848bd175c60104c238548f1b6e89c73a23fb319c5478622a8e",
+"unwrap ctr edpub raw": [
+[
+"public",
+true,
+"{\"name\":\"Ed25519\"}",
+"verify"
+],
+true
+],
+"wrap ctr edpub jwk": [
+127,
+"2edce402db67a7e50d8b35e177faf6f96bbb03ce5b94d37d6cc204ded9fb132a"
+],
+"unwrap ctr edpub jwk": [
+[
+"public",
+true,
+"{\"name\":\"Ed25519\"}",
+"verify"
+],
+true
+],
+"wrap ctr edpub pkcs8": "ERR NotSupportedError",
+"wrap ctr edpub spki": "3bf54df45f143d562e99aa151f3a5d03d8df632a862ae7d59d57810681840967c1670fb9ae631735fa8c87b9",
+"unwrap ctr edpub spki": [
+[
+"public",
+true,
+"{\"name\":\"Ed25519\"}",
+"verify"
+],
+true
+],
+"wrap ctr rsa raw": "ERR NotSupportedError",
+"wrap ctr rsa jwk": [
+890,
+"c0f2045c1c8cf896f3ba12c9fde8f2ec8b1a18cf915bc990b7ff439809b8e37f"
+],
+"unwrap ctr rsa jwk": "sha256:1b47b821ec5f40cea9c0f99e20dd9746",
+"wrap ctr rsa pkcs8": [
+636,
+"a68589145ec2e4d26df2765014136b45a24234a3c07740c679e10ee0b4c563eb"
+],
+"unwrap ctr rsa pkcs8": "sha256:1b47b821ec5f40cea9c0f99e20dd9746",
+"wrap ctr rsa spki": "ERR NotSupportedError",
+"wrap ctr ecpub raw": "sha256:72edf19b42798a5916ae50982a23a25b",
+"unwrap ctr ecpub raw": [
+[
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+true
+],
+"wrap ctr ecpub jwk": [
+172,
+"2f8f279e684d1d669ffff7d434afe8d622ea4211582a611973e471aa43d39ae9"
+],
+"unwrap ctr ecpub jwk": [
+[
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+true
+],
+"wrap ctr ecpub pkcs8": "ERR NotSupportedError",
+"wrap ctr ecpub spki": [
+91,
+"9f3a51c8306fca2680ca7d283153c4f60a7d3644cc17533de3bb828743d8273b"
+],
+"unwrap ctr ecpub spki": [
+[
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+true
+],
+"wrap oaep aes raw": 256,
+"unwrap oaep aes raw": [
+[
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":256}",
+"encrypt,decrypt"
+],
+true
+],
+"wrap oaep aes jwk": 256,
+"unwrap oaep aes jwk": [
+[
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":256}",
+"encrypt,decrypt"
+],
+true
+],
+"wrap oaep aes pkcs8": "ERR NotSupportedError",
+"wrap oaep aes spki": "ERR NotSupportedError",
+"wrap oaep hmac20 raw": 256,
+"unwrap oaep hmac20 raw": "sha256:a7c7d9d83595dc03134282d712f04c4c",
+"wrap oaep hmac20 jwk": 256,
+"unwrap oaep hmac20 jwk": "sha256:a7c7d9d83595dc03134282d712f04c4c",
+"wrap oaep hmac20 pkcs8": "ERR NotSupportedError",
+"wrap oaep hmac20 spki": "ERR NotSupportedError",
+"wrap oaep hmac32 raw": 256,
+"unwrap oaep hmac32 raw": "sha256:a745b7e2a985d6dbfa7250140df3da2b",
+"wrap oaep hmac32 jwk": 256,
+"unwrap oaep hmac32 jwk": "sha256:a745b7e2a985d6dbfa7250140df3da2b",
+"wrap oaep hmac32 pkcs8": "ERR NotSupportedError",
+"wrap oaep hmac32 spki": "ERR NotSupportedError",
+"wrap oaep ed raw": "ERR NotSupportedError",
+"wrap oaep ed jwk": 256,
+"unwrap oaep ed jwk": [
+[
+"private",
+true,
+"{\"name\":\"Ed25519\"}",
+"sign"
+],
+true
+],
+"wrap oaep ed pkcs8": 256,
+"unwrap oaep ed pkcs8": [
+[
+"private",
+true,
+"{\"name\":\"Ed25519\"}",
+"sign"
+],
+true
+],
+"wrap oaep ed spki": "ERR NotSupportedError",
+"wrap oaep edpub raw": 256,
+"unwrap oaep edpub raw": [
+[
+"public",
+true,
+"{\"name\":\"Ed25519\"}",
+"verify"
+],
+true
+],
+"wrap oaep edpub jwk": 256,
+"unwrap oaep edpub jwk": [
+[
+"public",
+true,
+"{\"name\":\"Ed25519\"}",
+"verify"
+],
+true
+],
+"wrap oaep edpub pkcs8": "ERR NotSupportedError",
+"wrap oaep edpub spki": 256,
+"unwrap oaep edpub spki": [
+[
+"public",
+true,
+"{\"name\":\"Ed25519\"}",
+"verify"
+],
+true
+],
+"wrap oaep rsa raw": "ERR NotSupportedError",
+"wrap oaep rsa jwk": "ERR OperationError",
+"wrap oaep rsa pkcs8": "ERR OperationError",
+"wrap oaep rsa spki": "ERR NotSupportedError",
+"wrap oaep ecpub raw": 256,
+"unwrap oaep ecpub raw": [
+[
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+true
+],
+"wrap oaep ecpub jwk": 256,
+"unwrap oaep ecpub jwk": [
+[
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+true
+],
+"wrap oaep ecpub pkcs8": "ERR NotSupportedError",
+"wrap oaep ecpub spki": 256,
+"unwrap oaep ecpub spki": [
+[
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+true
+],
+"wrap cbc aes raw": "sha256:f4919dc5f89af9b63be2b5e5e983e0a6",
+"unwrap cbc aes raw": [
+[
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":256}",
+"encrypt,decrypt"
+],
+true
+],
+"wrap cbc aes jwk": [
+128,
+"40fd529f628d1ad524007aa0e4eb03a6c6bb88265b8d310019aa4912bc59ed1f"
+],
+"unwrap cbc aes jwk": [
+[
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":256}",
+"encrypt,decrypt"
+],
+true
+],
+"wrap cbc aes pkcs8": "ERR NotSupportedError",
+"wrap cbc aes spki": "ERR NotSupportedError",
+"wrap cbc hmac20 raw": "7df76b0c1ab899b33e42f047b91b546ff29c62a67f0bc6d45a69a38407a4e496",
+"unwrap cbc hmac20 raw": "sha256:a7c7d9d83595dc03134282d712f04c4c",
+"wrap cbc hmac20 jwk": [
+112,
+"53affc503b571e3172de6a2a4e32cc0bdfa0213af7d5cf5d426928410f902609"
+],
+"unwrap cbc hmac20 jwk": "sha256:a7c7d9d83595dc03134282d712f04c4c",
+"wrap cbc hmac20 pkcs8": "ERR NotSupportedError",
+"wrap cbc hmac20 spki": "ERR NotSupportedError",
+"wrap cbc hmac32 raw": "sha256:c8b390aa6e2e7bea19d545e465dbdcfa",
+"unwrap cbc hmac32 raw": "sha256:a745b7e2a985d6dbfa7250140df3da2b",
+"wrap cbc hmac32 jwk": [
+112,
+"1b069aa4c6e3e96fd7f966ed12bd78966699e6befbbc2541d65d5348922b8dba"
+],
+"unwrap cbc hmac32 jwk": "sha256:a745b7e2a985d6dbfa7250140df3da2b",
+"wrap cbc hmac32 pkcs8": "ERR NotSupportedError",
+"wrap cbc hmac32 spki": "ERR NotSupportedError",
+"wrap cbc ed raw": "ERR NotSupportedError",
+"wrap cbc ed jwk": [
+176,
+"0b6b8018578a54eb29a5b83433468181229452e09512f56a9b2eb31ea3e7005b"
+],
+"unwrap cbc ed jwk": [
+[
+"private",
+true,
+"{\"name\":\"Ed25519\"}",
+"sign"
+],
+true
+],
+"wrap cbc ed pkcs8": "sha256:ce20b22d4cdce222a5b500c2948b1ec7",
+"unwrap cbc ed pkcs8": [
+[
+"private",
+true,
+"{\"name\":\"Ed25519\"}",
+"sign"
+],
+true
+],
+"wrap cbc ed spki": "ERR NotSupportedError",
+"wrap cbc edpub raw": "sha256:3e6462ee5be5f49e504f61674e00b199",
+"unwrap cbc edpub raw": [
+[
+"public",
+true,
+"{\"name\":\"Ed25519\"}",
+"verify"
+],
+true
+],
+"wrap cbc edpub jwk": [
+128,
+"85579e0a83a8cf58d91bd3cb8210b5c5d2b06d50773229386cec58867b448ee5"
+],
+"unwrap cbc edpub jwk": [
+[
+"public",
+true,
+"{\"name\":\"Ed25519\"}",
+"verify"
+],
+true
+],
+"wrap cbc edpub pkcs8": "ERR NotSupportedError",
+"wrap cbc edpub spki": "sha256:0c40a28cde53b365726f56276ac7a0a6",
+"unwrap cbc edpub spki": [
+[
+"public",
+true,
+"{\"name\":\"Ed25519\"}",
+"verify"
+],
+true
+],
+"wrap cbc rsa raw": "ERR NotSupportedError",
+"wrap cbc rsa jwk": [
+896,
+"e7441f03c29e132bc7e2cb8dd16193256ffe81d954df159df628ecdbc6699471"
+],
+"unwrap cbc rsa jwk": "sha256:1b47b821ec5f40cea9c0f99e20dd9746",
+"wrap cbc rsa pkcs8": [
+640,
+"ef1685d0426dbb2df8f4a92a2451d2345c8e80ead3092b3c2480396489bd98e9"
+],
+"unwrap cbc rsa pkcs8": "sha256:1b47b821ec5f40cea9c0f99e20dd9746",
+"wrap cbc rsa spki": "ERR NotSupportedError",
+"wrap cbc ecpub raw": "sha256:1b5d363dd7e4c462796d890cd1c67c72",
+"unwrap cbc ecpub raw": [
+[
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+true
+],
+"wrap cbc ecpub jwk": [
+176,
+"044e659c5d0e0f5a0006cefff03e81dbefafbc5032f2021c6a2d9aa2ad72db22"
+],
+"unwrap cbc ecpub jwk": [
+[
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+true
+],
+"wrap cbc ecpub pkcs8": "ERR NotSupportedError",
+"wrap cbc ecpub spki": [
+96,
+"a8ca519def5fb775d1a36ce59e10beb0d4c5668d9986a674514f823850189704"
+],
+"unwrap cbc ecpub spki": [
+[
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+true
+],
+"wrap gcm aes raw": "sha256:bd5a3a4fb9330dbbda22f6c3737a1e0e",
+"unwrap gcm aes raw": [
+[
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":256}",
+"encrypt,decrypt"
+],
+true
+],
+"wrap gcm aes jwk": [
+138,
+"03b381b66e5cc4cd06861d0015e81c7ee74481c025d20babbe63610271851507"
+],
+"unwrap gcm aes jwk": [
+[
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":256}",
+"encrypt,decrypt"
+],
+true
+],
+"wrap gcm aes pkcs8": "ERR NotSupportedError",
+"wrap gcm aes spki": "ERR NotSupportedError",
+"wrap gcm hmac20 raw": "d1ae1bbc51d265c897e6c68e3edccadbe2b627636ff1458c86e230f335162368d914a1ef",
+"unwrap gcm hmac20 raw": "sha256:a7c7d9d83595dc03134282d712f04c4c",
+"wrap gcm hmac20 jwk": [
+114,
+"877e251bdcc03975430d769cfa54e13d171dd55f43b6935b7ca12d08b9a7786e"
+],
+"unwrap gcm hmac20 jwk": "sha256:a7c7d9d83595dc03134282d712f04c4c",
+"wrap gcm hmac20 pkcs8": "ERR NotSupportedError",
+"wrap gcm hmac20 spki": "ERR NotSupportedError",
+"wrap gcm hmac32 raw": "sha256:8fa7feb23b12381ee2ebd7af9ffebb88",
+"unwrap gcm hmac32 raw": "sha256:a745b7e2a985d6dbfa7250140df3da2b",
+"wrap gcm hmac32 jwk": [
+123,
+"30df0b120ebaa920d805f6e5563fca2e34f168b892ce132c7ab16f287924b8e4"
+],
+"unwrap gcm hmac32 jwk": "sha256:a745b7e2a985d6dbfa7250140df3da2b",
+"wrap gcm hmac32 pkcs8": "ERR NotSupportedError",
+"wrap gcm hmac32 spki": "ERR NotSupportedError",
+"wrap gcm ed raw": "ERR NotSupportedError",
+"wrap gcm ed jwk": [
+191,
+"c52535309ef431967bc3b61bf1f2681bcc983e23f8238cd3eeac13ce7c4957ca"
+],
+"unwrap gcm ed jwk": [
+[
+"private",
+true,
+"{\"name\":\"Ed25519\"}",
+"sign"
+],
+true
+],
+"wrap gcm ed pkcs8": "sha256:f18fcbcc9c00dccd842307ad92fba321",
+"unwrap gcm ed pkcs8": [
+[
+"private",
+true,
+"{\"name\":\"Ed25519\"}",
+"sign"
+],
+true
+],
+"wrap gcm ed spki": "ERR NotSupportedError",
+"wrap gcm edpub raw": "sha256:4f0697ed97ae1a98ca8e059b8c3207c4",
+"unwrap gcm edpub raw": [
+[
+"public",
+true,
+"{\"name\":\"Ed25519\"}",
+"verify"
+],
+true
+],
+"wrap gcm edpub jwk": [
+143,
+"c2ffd32a98e98368f489b949c0948995f25417cee4e8170b3de875ba5229aab3"
+],
+"unwrap gcm edpub jwk": [
+[
+"public",
+true,
+"{\"name\":\"Ed25519\"}",
+"verify"
+],
+true
+],
+"wrap gcm edpub pkcs8": "ERR NotSupportedError",
+"wrap gcm edpub spki": "sha256:7e3a0eb6b664fb1c43dd596aa470ede4",
+"unwrap gcm edpub spki": [
+[
+"public",
+true,
+"{\"name\":\"Ed25519\"}",
+"verify"
+],
+true
+],
+"wrap gcm rsa raw": "ERR NotSupportedError",
+"wrap gcm rsa jwk": [
+906,
+"cd5bb01fe2a61906d92498e625266496a84efe0e70b88041fd61e66063aeabf7"
+],
+"unwrap gcm rsa jwk": "sha256:1b47b821ec5f40cea9c0f99e20dd9746",
+"wrap gcm rsa pkcs8": [
+652,
+"cb6675b85f581711ceeafbea715c0d9d617d81202a30781183baf2f450063881"
+],
+"unwrap gcm rsa pkcs8": "sha256:1b47b821ec5f40cea9c0f99e20dd9746",
+"wrap gcm rsa spki": "ERR NotSupportedError",
+"wrap gcm ecpub raw": [
+81,
+"2cf878eb9ee3b60d30a5f69c54c03c90b7dc2816dfc71a9db56e678568f4e2d1"
+],
+"unwrap gcm ecpub raw": [
+[
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+true
+],
+"wrap gcm ecpub jwk": [
+188,
+"e6ff49472868a1a12e2193148a4d5f72e7c036842df9f8cae315ee7688d0769e"
+],
+"unwrap gcm ecpub jwk": [
+[
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+true
+],
+"wrap gcm ecpub pkcs8": "ERR NotSupportedError",
+"wrap gcm ecpub spki": [
+107,
+"96d3964dd5b5f8105b736749a7aa6cf0127cbc4b810dc162e897332b1d99a284"
+],
+"unwrap gcm ecpub spki": [
+[
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+true
+],
+"wrapped jwk text": "sha256:c569035f08cbf7fc736183b6673f3e6c",
+"wrapped jwk of ed": "sha256:d079382f1e4b4d58619efc04a54a54ea",
+"rfc 3394 4.1": "1fa68b0a8112b447aef34bd8fb5a7b829d3e862371d2cfe5",
+"wrap not extractable": "ERR InvalidAccessError",
+"wrap without usage": "ERR InvalidAccessError",
+"unwrap without usage": "ERR InvalidAccessError",
+"wrap bad format": "ERR SyntaxError",
+"unwrap bad format": "ERR NotSupportedError",
+"wrap algorithm mismatch": "ERR InvalidAccessError",
+"unwrap algorithm mismatch": "ERR InvalidAccessError",
+"wrap unknown algorithm": "ERR NotSupportedError",
+"wrap with HMAC": "ERR NotSupportedError",
+"unwrap unknown key algorithm": "ERR NotSupportedError",
+"unwrap unknown algorithm": "ERR NotSupportedError",
+"unwrap altered": "ERR OperationError",
+"unwrap bytes 0": "ERR DataError",
+"unwrap bytes 7": "ERR DataError",
+"unwrap bytes 8": "ERR OperationError",
+"unwrap bytes 15": "ERR DataError",
+"unwrap bytes 16": "ERR OperationError",
+"unwrap bytes 24": "ERR OperationError",
+"unwrap wrong length for aes": "ERR SyntaxError",
+"unwrap unknown usage": "ERR SyntaxError",
+"unwrap foreign usage": "ERR SyntaxError",
+"unwrap not extractable": [
+"secret",
+false,
+"{\"name\":\"AES-GCM\",\"length\":256}",
+"encrypt,decrypt"
+],
+"unwrap as hkdf": [
+"secret",
+false,
+"{\"name\":\"HKDF\"}",
+"deriveBits"
+],
+"unwrap as pbkdf2": "ERR NotSupportedError",
+"unwrap as hmac": "sha256:3eb934ea482ac0525962ec669168c888",
+"unwrap as x25519": [
+"public",
+false,
+"{\"name\":\"X25519\"}",
+""
+],
+"unwrap jwk that is no json": "ERR DataError",
+"unwrap jwk number": "ERR DataError",
+"unwrap jwk array": "ERR DataError",
+"unwrap jwk empty object": "ERR DataError",
+"unwrap jwk null": "ERR DataError",
+"unwrap jwk no kty": "ERR DataError",
+"unwrap jwk trailing": "ERR DataError",
+"unwrap jwk spaces": [
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":128}",
+"encrypt,decrypt"
+],
+"unwrap jwk ext false": "ERR DataError",
+"unwrap jwk extra member": [
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":128}",
+"encrypt,decrypt"
+],
+"unwrap jwk number k": "ERR DataError",
+"wrap hkdf key": {},
+"wrap null key": "ERR TypeError",
+"wrap null wrapping key": "ERR TypeError",
+"unwrap string data": "ERR TypeError",
+"wrap too few arguments": "ERR TypeError",
+"oaep wrap too long": "ERR OperationError",
+"wrap keeps usage order": "sha256:fe103ffcca131fd1ef592efa3bba63cd",
+"derive AES-CTR 128": "sha256:fc4844621dc0984b63aba234d9591db0",
+"derive AES-CTR 256": "sha256:adca9fb5570f998f5024711628f7edb2",
+"derive AES-CTR 100": "ERR OperationError",
+"derive AES-KW 128": "sha256:9113b7a1d5ebda4e7aa58c679737eaa6",
+"derive AES-KW 256": "sha256:c7098e26bfd8882aa959f14bba65d951",
+"derive AES-KW 100": "ERR OperationError"
+},
+"wrapping": {
+"kw wrap hmac 1": "ERR DataError",
+"kw wrap hmac 8": "ERR OperationError",
+"kw wrap hmac 16": [
+"4b5eb4b46d4c8c140ff71f606d3fcf976023f91e5e9ef33d",
+true
+],
+"kw wrap hmac 24": [
+"755fe50b9907a79a76c49113f5cc94e7781a56652c4e6ff79d6a6b235863b982",
+true
+],
+"kw wrap hmac 40": "sha256:f1748d5d263fa0c50265a3024f73032c",
+"kw encrypt": "ERR InvalidAccessError",
+"kw key with encrypt of cbc": "ERR InvalidAccessError",
+"decrypt with kw": "ERR InvalidAccessError",
+"AES-CBC jwk plain": [
+"secret",
+true,
+"{\"name\":\"AES-CBC\",\"length\":128}",
+"encrypt,decrypt"
+],
+"AES-CBC jwk use enc": [
+"secret",
+true,
+"{\"name\":\"AES-CBC\",\"length\":128}",
+"encrypt,decrypt"
+],
+"AES-CBC jwk use sig": "ERR DataError",
+"AES-CBC jwk ext": "ERR DataError",
+"AES-CBC jwk ops": "ERR DataError",
+"AES-CBC jwk no k": "ERR DataError",
+"AES-CBC jwk no kty": "ERR DataError",
+"AES-CBC jwk kty RSA": [
+"secret",
+true,
+"{\"name\":\"AES-CBC\",\"length\":128}",
+"encrypt,decrypt"
+],
+"AES-CBC jwk bad k": "ERR DataError",
+"AES-CBC jwk short k": "ERR DataError",
+"AES-CBC jwk short k with alg": "ERR DataError",
+"AES-CBC import jwk bytes": {},
+"AES-CBC import raw object": "ERR SyntaxError",
+"AES-CBC generate string": "ERR SyntaxError",
+"AES-CBC generate no length": "ERR TypeError",
+"AES-CBC generate no usages 100": "ERR OperationError",
+"AES-CBC generate bad usage 100": "ERR OperationError",
+"AES-CBC generate -1": "ERR TypeError",
+"AES-CBC generate 65536": "ERR OperationError",
+"AES-CBC generate 65664": "ERR OperationError",
+"AES-CBC generate 128": [
+"secret",
+true,
+"{\"name\":\"AES-CBC\",\"length\":128}",
+"encrypt,decrypt"
+],
+"AES-CBC generate 128.9": [
+"secret",
+true,
+"{\"name\":\"AES-CBC\",\"length\":128}",
+"encrypt,decrypt"
+],
+"AES-CBC generate NaN": "ERR TypeError",
+"AES-CBC generate null": "ERR OperationError",
+"AES-CBC import short, bad usage": "ERR SyntaxError",
+"AES-CBC import short, no usage": "ERR DataError",
+"AES-GCM jwk plain": [
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":128}",
+"encrypt,decrypt"
+],
+"AES-GCM jwk use enc": [
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":128}",
+"encrypt,decrypt"
+],
+"AES-GCM jwk use sig": "ERR DataError",
+"AES-GCM jwk ext": "ERR DataError",
+"AES-GCM jwk ops": "ERR DataError",
+"AES-GCM jwk no k": "ERR DataError",
+"AES-GCM jwk no kty": "ERR DataError",
+"AES-GCM jwk kty RSA": [
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":128}",
+"encrypt,decrypt"
+],
+"AES-GCM jwk bad k": "ERR DataError",
+"AES-GCM jwk short k": "ERR DataError",
+"AES-GCM jwk short k with alg": "ERR DataError",
+"AES-GCM import jwk bytes": {},
+"AES-GCM import raw object": "ERR SyntaxError",
+"AES-GCM generate string": "ERR SyntaxError",
+"AES-GCM generate no length": "ERR TypeError",
+"AES-GCM generate no usages 100": "ERR OperationError",
+"AES-GCM generate bad usage 100": "ERR OperationError",
+"AES-GCM generate -1": "ERR TypeError",
+"AES-GCM generate 65536": "ERR OperationError",
+"AES-GCM generate 65664": "ERR OperationError",
+"AES-GCM generate 128": [
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":128}",
+"encrypt,decrypt"
+],
+"AES-GCM generate 128.9": [
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":128}",
+"encrypt,decrypt"
+],
+"AES-GCM generate NaN": "ERR TypeError",
+"AES-GCM generate null": "ERR OperationError",
+"AES-GCM import short, bad usage": "ERR SyntaxError",
+"AES-GCM import short, no usage": "ERR DataError",
+"derive AES-GCM no length": "ERR TypeError",
+"derive AES-GCM string": "ERR SyntaxError",
+"derive AES-GCM length 65664": "ERR OperationError",
+"derive AES-CTR no length": "ERR TypeError",
+"derive AES-CTR string": "ERR SyntaxError",
+"derive AES-CTR length 65664": "ERR OperationError",
+"derive AES-KW no length": "ERR TypeError",
+"derive AES-KW string": "ERR SyntaxError",
+"derive AES-KW length 65664": "ERR OperationError",
+"wrap hkdf raw cbc": "7df76b0c1ab899b33e42f047b91b546fd41865c709967b7be12a33cc2251d389",
+"wrap hkdf jwk cbc": "sha256:306d388abd575746a2983bd30038059a",
+"wrap pbkdf2 raw cbc": "7df76b0c1ab899b33e42f047b91b546fd41865c709967b7be12a33cc2251d389",
+"wrap pbkdf2 jwk cbc": "sha256:306d388abd575746a2983bd30038059a",
+"toJSON of the page": "sha256:da505b97193f605e03f27923cda6bc93",
+"members on Object.prototype": "ERR DataError",
+"unwrap aes from 16 bytes as zip": "ERR NotSupportedError",
+"unwrap aes from 16 bytes as raw": [
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":128}",
+"encrypt,decrypt"
+],
+"unwrap aes from 16 bytes as spki": "ERR NotSupportedError",
+"unwrap aes from 16 bytes as pkcs8": "ERR NotSupportedError",
+"unwrap aes from 16 bytes as jwk": "ERR DataError",
+"unwrap aes from 16 bytes as raw-public": "ERR NotSupportedError",
+"unwrap aes empty": "ERR DataError",
+"unwrap aes wrong usage": "ERR SyntaxError",
+"unwrap hmac from 16 bytes as zip": "ERR NotSupportedError",
+"unwrap hmac from 16 bytes as raw": "sha256:2a1f6ed0130c590ee9663891456b3c2e",
+"unwrap hmac from 16 bytes as spki": "ERR NotSupportedError",
+"unwrap hmac from 16 bytes as pkcs8": "ERR NotSupportedError",
+"unwrap hmac from 16 bytes as jwk": "ERR DataError",
+"unwrap hmac from 16 bytes as raw-public": "ERR NotSupportedError",
+"unwrap hmac empty": "ERR DataError",
+"unwrap hmac wrong usage": "ERR SyntaxError",
+"unwrap rsa from 16 bytes as zip": "ERR SyntaxError",
+"unwrap rsa from 16 bytes as raw": "ERR SyntaxError",
+"unwrap rsa from 16 bytes as spki": "ERR DataError",
+"unwrap rsa from 16 bytes as pkcs8": "ERR DataError",
+"unwrap rsa from 16 bytes as jwk": "ERR DataError",
+"unwrap rsa from 16 bytes as raw-public": "ERR SyntaxError",
+"unwrap rsa empty": "ERR SyntaxError",
+"unwrap rsa wrong usage": "ERR SyntaxError",
+"unwrap ed from 16 bytes as zip": "ERR NotSupportedError",
+"unwrap ed from 16 bytes as raw": "ERR DataError",
+"unwrap ed from 16 bytes as spki": "ERR DataError",
+"unwrap ed from 16 bytes as pkcs8": "ERR DataError",
+"unwrap ed from 16 bytes as jwk": "ERR DataError",
+"unwrap ed from 16 bytes as raw-public": "ERR NotSupportedError",
+"unwrap ed empty": "ERR DataError",
+"unwrap ed wrong usage": "ERR DataError",
+"unwrap ec from 16 bytes as zip": "ERR NotSupportedError",
+"unwrap ec from 16 bytes as raw": "ERR DataError",
+"unwrap ec from 16 bytes as spki": "ERR DataError",
+"unwrap ec from 16 bytes as pkcs8": "ERR DataError",
+"unwrap ec from 16 bytes as jwk": "ERR DataError",
+"unwrap ec from 16 bytes as raw-public": "ERR NotSupportedError",
+"unwrap ec empty": "ERR DataError",
+"unwrap ec wrong usage": "ERR DataError",
+"unwrap x from 16 bytes as zip": "ERR NotSupportedError",
+"unwrap x from 16 bytes as raw": "ERR DataError",
+"unwrap x from 16 bytes as spki": "ERR DataError",
+"unwrap x from 16 bytes as pkcs8": "ERR DataError",
+"unwrap x from 16 bytes as jwk": "ERR DataError",
+"unwrap x from 16 bytes as raw-public": "ERR NotSupportedError",
+"unwrap x empty": "ERR DataError",
+"unwrap x wrong usage": "ERR DataError",
+"unwrap hkdf from 16 bytes as zip": "ERR NotSupportedError",
+"unwrap hkdf from 16 bytes as raw": [
+"secret",
+true,
+"{\"name\":\"HKDF\"}",
+"deriveBits"
+],
+"unwrap hkdf from 16 bytes as spki": "ERR NotSupportedError",
+"unwrap hkdf from 16 bytes as pkcs8": "ERR NotSupportedError",
+"unwrap hkdf from 16 bytes as jwk": "ERR DataError",
+"unwrap hkdf from 16 bytes as raw-public": "ERR NotSupportedError",
+"unwrap hkdf empty": [
+"secret",
+true,
+"{\"name\":\"HKDF\"}",
+"deriveBits"
+],
+"unwrap hkdf wrong usage": "ERR SyntaxError",
+"unwrap jwk bad utf8": "ERR DataError",
+"unwrap jwk utf8 member": [
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":128}",
+"encrypt,decrypt"
+],
+"unwrap jwk bom": "ERR DataError",
+"unwrap jwk escaped": [
+"secret",
+true,
+"{\"name\":\"AES-GCM\",\"length\":128}",
+"encrypt,decrypt"
+],
+"unwrap rsa no hash": "ERR DataError",
+"unwrap hmac no hash": "ERR SyntaxError",
+"unwrap ec no curve": "ERR SyntaxError",
+"unwrap usages empty": "ERR SyntaxError",
+"unwrap decrypt fails before import checks": "ERR OperationError",
+"unwrap key and unwrapping args swapped": "ERR TypeError",
+"wrap algorithm without iv": "ERR InvalidAccessError",
+"wrap algorithm error after export error": "ERR NotSupportedError",
+"wrap with a key that is not extractable": "e294358f964c199a1a90fe601ba12d398f00a973ff4515d9",
+"wrap ec private": "sha256:c585fdc288219946d55420bc78eabfdf"
+},
+"wrap_edges": {
+"hmac import string raw": "ERR SyntaxError",
+"hmac import string jwk": "ERR SyntaxError",
+"hmac import string spki": "ERR NotSupportedError",
+"hmac import no hash raw": "ERR SyntaxError",
+"hmac import no hash jwk": "ERR SyntaxError",
+"hmac import no hash spki": "ERR NotSupportedError",
+"hmac import bad hash raw": "ERR SyntaxError",
+"hmac import bad hash jwk": "ERR SyntaxError",
+"hmac import bad hash spki": "ERR NotSupportedError",
+"hmac import null hash raw": "ERR SyntaxError",
+"hmac import null hash jwk": "ERR SyntaxError",
+"hmac import null hash spki": "ERR NotSupportedError",
+"hmac import ok raw": "sha256:43f41ab8cc52e31df63b07565f66b231",
+"hmac import ok jwk": "sha256:43f41ab8cc52e31df63b07565f66b231",
+"hmac import ok spki": "ERR NotSupportedError",
+"hmac import length 100 raw": "sha256:aee7443e17ee8ae5e96dc380d2c9e2f1",
+"hmac import length 100 jwk": "sha256:aee7443e17ee8ae5e96dc380d2c9e2f1",
+"hmac import length 100 spki": "ERR NotSupportedError",
+"hmac import length 0 raw": "sha256:aee7443e17ee8ae5e96dc380d2c9e2f1",
+"hmac import length 0 jwk": "sha256:aee7443e17ee8ae5e96dc380d2c9e2f1",
+"hmac import length 0 spki": "ERR NotSupportedError",
+"hmac import length 200 raw": "sha256:aee7443e17ee8ae5e96dc380d2c9e2f1",
+"hmac import length 200 jwk": "sha256:aee7443e17ee8ae5e96dc380d2c9e2f1",
+"hmac import length 200 spki": "ERR NotSupportedError",
+"hmac import length 128 raw": "sha256:aee7443e17ee8ae5e96dc380d2c9e2f1",
+"hmac import length 128 jwk": "sha256:aee7443e17ee8ae5e96dc380d2c9e2f1",
+"hmac import length 128 spki": "ERR NotSupportedError",
+"hmac jwk alg": "sha256:43f41ab8cc52e31df63b07565f66b231",
+"hmac jwk wrong alg": "ERR DataError",
+"hmac jwk use sig": "sha256:43f41ab8cc52e31df63b07565f66b231",
+"hmac jwk use enc": "ERR DataError",
+"hmac jwk ext": "ERR DataError",
+"hmac jwk ops": "ERR DataError",
+"hmac jwk no k": "ERR DataError",
+"hmac jwk empty k": "ERR DataError",
+"hmac jwk no kty": "ERR DataError",
+"hmac jwk kty RSA": "sha256:43f41ab8cc52e31df63b07565f66b231",
+"hmac jwk bad k": "ERR DataError",
+"hmac import empty": "ERR DataError",
+"hmac import raw object": "ERR SyntaxError",
+"hmac import no usages": "ERR SyntaxError",
+"hmac import bad usage": "ERR SyntaxError",
+"hmac import empty bad usage": "ERR DataError",
+"ec import string raw": "ERR SyntaxError",
+"ec import string spki": [
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+"ec import string jwk": "ERR SyntaxError",
+"ec import no curve raw": "ERR SyntaxError",
+"ec import no curve spki": [
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+"ec import no curve jwk": "ERR SyntaxError",
+"ec import bad curve raw": "ERR NotSupportedError",
+"ec import bad curve spki": [
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+"ec import bad curve jwk": "ERR NotSupportedError",
+"ec import other curve raw": "ERR DataError",
+"ec import other curve spki": [
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+"ec import other curve jwk": "ERR DataError",
+"ec import lower case raw": [
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+"ec import lower case spki": [
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+"ec import lower case jwk": [
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+"ec import ok raw": [
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+"ec import ok spki": [
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+"ec import ok jwk": [
+"public",
+true,
+"{\"name\":\"ECDSA\",\"namedCurve\":\"P-256\"}",
+"verify"
+],
+"ec import jwk bytes": "ERR DataError",
+"ec import raw object": "ERR DataError",
+"encrypt cbc string": "ERR InvalidAccessError",
+"encrypt cbc no iv": "ERR InvalidAccessError",
+"encrypt cbc iv text": "ERR InvalidAccessError",
+"encrypt cbc iv 15": "ERR OperationError",
+"encrypt gcm string": "ERR OperationError",
+"encrypt gcm no iv": "ERR OperationError",
+"encrypt gcm tag 33": "ERR OperationError",
+"encrypt gcm tag 256": "ERR OperationError",
+"encrypt gcm tag 0": "ERR OperationError",
+"encrypt gcm aad text": "ERR OperationError",
+"encrypt gcm aad null": "ERR OperationError",
+"encrypt gcm key for cbc": "ERR InvalidAccessError",
+"encrypt gcm tag 96": "8db60cda05203ac3ce25178e16aa061987b9fb5275e37776666010871d0872a1",
+"encrypt gcm iv 1": "65b47a537f4f3e78aba1efa3f5f5701ecf9d521cc82326bea701c79f6ed92a56b06f8ef0",
+"encrypt gcm iv 16": "1999902cd2839ca7a234a7004e0736911c6b0475a9c9a67bb942b5e86d8f815ee0820c7a",
+"encrypt gcm iv 0": "ERR OperationError",
+"oaep string": 128,
+"oaep label": [
+"000000",
+"OperationError"
+],
+"padding 255": "ERR OperationError",
+"padding one": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+"padding two right": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+"padding two wrong": "ERR OperationError",
+"padding zero": "ERR OperationError",
+"padding seventeen": "ERR OperationError",
+"padding all sixteen": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+"padding sixteen, first wrong": "ERR OperationError",
+"padding fifteen, first wrong": "ERR OperationError",
+"ciphertext of 0": "ERR OperationError",
+"ciphertext of 1": "ERR OperationError",
+"ciphertext of 5": "ERR OperationError",
+"ciphertext of 15": "ERR OperationError",
+"ciphertext of 16": "ERR OperationError",
+"ciphertext of 17": "ERR OperationError",
+"ciphertext of 31": "ERR OperationError",
+"ciphertext of 32": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+"unwrap ciphertext of 5": "ERR OperationError"
 }
 }

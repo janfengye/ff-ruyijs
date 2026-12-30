@@ -21,6 +21,7 @@ import binding_order
 import sanitizer_data
 import compression_native
 import necko_connect_patch
+import necko_versions_patch
 import urlpattern_native
 import image_native
 import rust_runtime
@@ -205,6 +206,9 @@ def install_network_helper(root, deployed):
             module = package / "connection_attempts.py"
             module.write_bytes((root / necko_connect_patch.SOURCE).read_bytes())
             written.append(module)
+        # Firefox 161 and 162 in the helper's version tables, where it has them.
+        if (package.parent / "necko/_tls_profiles.py").is_file():
+            written += necko_versions_patch.install(package.parent)
         deployed += written[1:]
         refresh_bytecode(venv, written)
         deployed_oneshot = oneshot

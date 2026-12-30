@@ -41,6 +41,7 @@ bool ApplyRequestInit(State& state, const RequestInitFields& init, RequestDraft*
   if(p&InitKeepalive)d.keepalive=v.keepalive;
   if(p&InitMethod)d.method=v.method;
   if(p&InitMode)d.mode=v.mode;
+  if(p&InitPriority)d.priority=v.priority;
   if(p&InitRedirect)d.redirect=v.redirect;
   if(p&InitReferrerPolicy)d.referrer_policy=v.referrer_policy;
   if(p&InitReferrer){

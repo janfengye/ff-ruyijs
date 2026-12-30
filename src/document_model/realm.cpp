@@ -295,6 +295,10 @@ void Realm::SetCanvasDimensionPort(CanvasDimensionPort port, void* context) {
   state_->canvasDimensions = port;
   state_->canvasDimensionsContext = context;
 }
+void Realm::SetHyperlinkPort(HyperlinkPort port, void* context) {
+  state_->hyperlink = port;
+  state_->hyperlinkContext = context;
+}
 bool Realm::ImageLoadsPending() const { return state_->imageLoadBlockers != 0; }
 bool Realm::RunAutofocus() { return document_model::RunAutofocus(*state_); }
 void Realm::SetDocumentReferrer(const std::string& referrer) {

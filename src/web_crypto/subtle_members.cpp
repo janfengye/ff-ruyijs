@@ -58,11 +58,27 @@ bool KeyGet(JSContext* cx, unsigned argc, JS::Value* vp) {
   args.rval().set(JS::GetReservedSlot(self, slot));
   return JS_WrapValue(cx, args.rval());
 }
-namespace {
+bool KnownKeyFormat(const std::string& format) {
+  return format == "raw" || format == "spki" || format == "pkcs8" || format == "jwk" || format == "raw-public" || format == "raw-seed";
+}
 // Key algorithms are delegated to their owner; every name this realm does not
 // implement keeps the previous NotSupportedError rejection.
+bool SubtleDispatch(JSContext* cx, JS::HandleObject self, unsigned op, const JS::CallArgs& args,
+                    JS::MutableHandleValue value) {
+  for (auto owner : {&EcOperation, &AesOperation, &HmacOperation, &RsaOperation, &OkpOperation, &KdfOperation}) {
+    switch (owner(cx, self, op, args, value)) {
+      case SubtleStatus::kHandled: return true;
+      case SubtleStatus::kFailed: return false;
+      default: break;
+    }
+  }
+  return SubtleError(cx, self, "NotSupportedError");
+}
+namespace {
 bool Routed(JSContext* cx, JS::HandleObject self, unsigned op, const JS::CallArgs& args,
             JS::MutableHandleValue value) {
+  if (op == 10) return WrapKey(cx, self, args, value);
+  if (op == 11) return UnwrapKey(cx, self, args, value);
   // Checks Firefox makes before it looks at the algorithm: the key has to be a
   // CryptoKey with the operation's usage, a key format one WebCrypto knows.
   static const char* const usage[] = {"encrypt", "decrypt", "sign", "verify", nullptr, nullptr, "deriveKey", "deriveBits"};
@@ -77,17 +93,9 @@ bool Routed(JSContext* cx, JS::HandleObject self, unsigned op, const JS::CallArg
   if (op == 8 || op == 9) {
     std::string format;
     if (!ReadFormat(cx, args.get(0), &format)) return false;
-    if (format != "raw" && format != "spki" && format != "pkcs8" && format != "jwk" && format != "raw-public" && format != "raw-seed")
-      return SubtleError(cx, self, "SyntaxError");
+    if (!KnownKeyFormat(format)) return SubtleError(cx, self, "SyntaxError");
   }
-  for (auto owner : {&EcOperation, &AesOperation, &HmacOperation, &RsaOperation, &OkpOperation, &KdfOperation}) {
-    switch (owner(cx, self, op, args, value)) {
-      case SubtleStatus::kHandled: return true;
-      case SubtleStatus::kFailed: return false;
-      default: break;
-    }
-  }
-  return SubtleError(cx, self, "NotSupportedError");
+  return SubtleDispatch(cx, self, op, args, value);
 }
 }
 bool SubtleMethod(JSContext* cx, unsigned argc, JS::Value* vp) {

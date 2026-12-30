@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from wheel_runtime import download_url, validate  # noqa: E402
 import necko_connect_patch  # noqa: E402
+import necko_versions_patch  # noqa: E402
 
 REPLACED = ("dist/js.exe", "dist/mozglue.dll")
 LICENSE_FILES = ("LICENSE", "NOTICE", "COMMERCIAL-LICENSE.md")
@@ -94,6 +95,8 @@ def main():
         shutil.copy2(ROOT / source, embedded / name)
     # Staggered connection attempts (tools/necko_connect_patch.py).
     necko_connect_patch.install(embedded / "Lib/site-packages/ruyijs_necko", ROOT)
+    # Firefox 161 and 162 for tls= (tools/necko_versions_patch.py).
+    necko_versions_patch.install(embedded / "Lib/site-packages")
     # The helpers start from bytecode whichever Python installs the wheel.
     subprocess.run([str(embedded / "python.exe"), "-I", "-B", str(Path(__file__).with_name("compile_embedded.py"))],
                    check=True)
@@ -118,6 +121,8 @@ def main():
         "with ruyijs_necko/oneshot.py from src/resource_network/necko_oneshot.py of this release,\n"
         "ruyijs_necko/connection_attempts.py from src/resource_network/necko_connection_attempts.py\n"
         "with its open_socket edit to ruyijs_necko/connection_control.py (tools/necko_connect_patch.py),\n"
+        "with Firefox 161 and 162 added to necko/_firefox.py and necko/_tls_profiles.py\n"
+        "(tools/necko_versions_patch.py),\n"
         "without the embedded Python's Tk, SQLite and winsound modules, and with its bytecode\n"
         "compiled by that Python (ci/package/compile_embedded.py).\n"
         "Component license texts are in licenses/ and the embedded Python packages.\n"

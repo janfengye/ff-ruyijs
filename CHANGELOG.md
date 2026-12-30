@@ -3,6 +3,39 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.9] - 2026-12-30
+
+### Added
+
+- `crypto.subtle.wrapKey` and `unwrapKey`, with AES-KW, AES-CBC, AES-CTR, AES-GCM and RSA-OAEP keys, and the
+  algorithms AES-CTR and AES-KW themselves. Results and errors are compared with Firefox 160 (`ci/webcrypto_check.py`).
+- `tls="161"` and `tls="162"`. Firefox 160, 161 and 162 send the same ClientHello and HTTP/2 settings
+  (`ci/hello_check.py`). The PRIORITY_UPDATE frame Firefox 162 opens an HTTP/3 request with and its changed `Priority`
+  header for `fetch()` are not reproduced.
+
+### Fixed
+
+- An iframe's `referrerpolicy` attribute was ignored. It now decides the `Referer` of a `src` load and
+  `document.referrer`, and `no-referrer` and `same-origin` hide the embedder in `Location.ancestorOrigins` as in
+  Firefox 160 (#57, `ci/frame_referrer_policy_check.py`).
+- A later `src` load of an iframe named the frame's previous page as its referrer instead of the embedding page. A
+  `location` set on it by another page named that previous page too, instead of the page that set it, and
+  `location.reload()` did not repeat the referrer of the first load.
+- AES-GCM with an IV that is not 96 bits long failed on Windows and macOS, and RSA-OAEP ignored `label`.
+- AES-CBC decryption of an empty ciphertext, and on macOS of one with a partial last block or a wrong padding, reports an
+  OperationError.
+- Importing AES, HMAC and EC keys reports the errors Firefox does, and checks `use`, `key_ops`, `alg` and `ext` of a
+  JsonWebKey.
+- A link clicked by page script (`a.click()`, or a click event the script dispatches) is followed, in the frame its
+  `target` names. A click inside a submit button submits. `javascript:` links run instead of raising an error, and links
+  resolve against `<base>` (`ci/page_requests_check.py`).
+- Images made by `innerHTML`, `outerHTML`, `insertAdjacentHTML` and `createContextualFragment` never loaded.
+- Request headers of Firefox 160: the `priority` of `fetch()` and `fetchpriority` of images and scripts decide the
+  `Priority` header; images accept `image/jxl` and honour `referrerpolicy`; the scripts of a Worker name their
+  destination in `Sec-Fetch-Dest`.
+- An iframe moved in the tree loads again. `append()` and its relatives report the removal of a node they move to a
+  MutationObserver.
+
 ## [0.4.8] - 2026-12-30
 
 ### Added

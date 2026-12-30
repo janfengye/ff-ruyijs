@@ -1,11 +1,14 @@
 #include "web_crypto/jwk.h"
 #include <algorithm>
 #include <cmath>
+#include "mozilla/Span.h"
+#include "mozilla/Utf8.h"
 #include "runtime/runtime.h"
 #include "web_crypto/ec.h"
 #include "js/Array.h"
 #include "js/Conversions.h"
 #include "js/Exception.h"
+#include "js/JSON.h"
 #include "js/Object.h"
 #include "js/PropertyAndElement.h"
 namespace ruyijs::web_crypto {
@@ -79,6 +82,71 @@ bool JwkCompatible(JSContext* cx, const Jwk& jwk, const char* expected, bool ext
   *ok = true;
   return true;
 }
+bool ReadSymmetricKey(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, KeyData* out) {
+  std::string format;
+  if (!ReadFormat(cx, args.get(0), &format)) return false;
+  if (format != "raw" && format != "jwk") return SubtleError(cx, subtle, "NotSupportedError");
+  if (!ReadKeyData(cx, subtle, args.get(1), out)) return false;
+  if (out->is_jwk && format == "raw") return SubtleError(cx, subtle, "SyntaxError");
+  if (out->is_jwk && !out->jwk.Bytes("k", &out->bytes)) return SubtleError(cx, subtle, "DataError");
+  return !out->bytes.empty() || SubtleError(cx, subtle, "DataError");
+}
+bool SymmetricKeyAllowed(JSContext* cx, JS::HandleObject subtle, const Jwk* jwk, const char* use, const std::string& alg,
+                         bool extractable, JS::HandleObject usages, uint32_t count) {
+  if (jwk && jwk->Has("use") && jwk->text.at("use") != use) return SubtleError(cx, subtle, "DataError");
+  if (!count) return SubtleError(cx, subtle, "SyntaxError");
+  bool ok = true;
+  if (jwk && !JwkCompatible(cx, *jwk, alg.c_str(), extractable, usages, &ok)) return false;
+  return ok || SubtleError(cx, subtle, "DataError");
+}
+bool JwkToJson(JSContext* cx, JS::HandleObject jwk, std::vector<uint8_t>* out) {
+  // Every value is base64url or a WebCrypto name, so nothing needs escaping.
+  std::string json = "{", text;
+  for (const char* name : {"alg", "crv", "d", "dp", "dq", "e", "ext", "k", "key_ops", "kty", "n", "p", "q", "qi", "x", "y"}) {
+    bool own = false;
+    JS::RootedValue value(cx);
+    if (!JS_HasOwnProperty(cx, jwk, name, &own)) return false;
+    if (!own) continue;
+    if (!JS_GetProperty(cx, jwk, name, &value)) return false;
+    json += (json.size() > 1 ? ",\"" : "\"") + std::string(name) + "\":";
+    if (value.isBoolean()) { json += value.toBoolean() ? "true" : "false"; continue; }
+    if (value.isString()) {
+      JS::RootedString string(cx, value.toString());
+      if (!ToUTF8(cx, string, &text)) return false;
+      json += "\"" + text + "\"";
+      continue;
+    }
+    JS::RootedObject list(cx, &value.toObject());
+    uint32_t length = 0;
+    if (!JS::GetArrayLength(cx, list, &length)) return false;
+    json += "[";
+    for (uint32_t i = 0; i < length; ++i) {
+      if (!JS_GetElement(cx, list, i, &value)) return false;
+      JS::RootedString string(cx, value.toString());
+      if (!ToUTF8(cx, string, &text)) return false;
+      json += (i ? ",\"" : "\"") + text + "\"";
+    }
+    json += "]";
+  }
+  json += "}";
+  out->assign(json.begin(), json.end());
+  return true;
+}
+bool JwkFromJson(JSContext* cx, JS::HandleObject subtle, const std::vector<uint8_t>& json, JS::MutableHandleValue out) {
+  const char* const text = reinterpret_cast<const char*>(json.data());
+  if (json.empty() || !mozilla::IsUtf8(mozilla::Span(text, json.size()))) return SubtleError(cx, subtle, "DataError");
+  JS::RootedString string(cx, JS_NewStringCopyUTF8N(cx, JS::UTF8Chars(text, json.size())));
+  if (!string) return false;
+  if (!JS_ParseJSON(cx, string, out)) {
+    if (JS_IsThrowingOutOfMemory(cx)) return false;
+    JS_ClearPendingException(cx);
+    return SubtleError(cx, subtle, "DataError");
+  }
+  if (!out.isObject()) return SubtleError(cx, subtle, "DataError");
+  // Members the page put on Object.prototype are no part of the key.
+  JS::RootedObject object(cx, &out.toObject());
+  return JS_SetPrototype(cx, object, nullptr);
+}
 bool ReadFormat(JSContext* cx, JS::HandleValue value, std::string* format) {
   JS::RootedString text(cx, JS::ToString(cx, value));
   return text && ToUTF8(cx, text, format);
@@ -146,8 +214,9 @@ bool ReadDerivedKeyType(JSContext* cx, JS::HandleObject subtle, JS::HandleValue 
   uint32_t length = 0;
   bool valid = false;
   if (aes) {
-    if (dictionary && !UnsignedMember(cx, dictionary, "length", &length, &valid)) return false;
-    if (!valid) return SubtleError(cx, subtle, "SyntaxError");
+    if (!dictionary) return SubtleError(cx, subtle, "SyntaxError");
+    if (!UnsignedMember(cx, dictionary, "length", &length, &valid)) return false;
+    if (!valid) return CryptoTypeError(cx, "AesDerivedKeyParams requires length");
     if (length != 128 && length != 192 && length != 256) return SubtleError(cx, subtle, "OperationError");
     *bits = length;
     return true;
@@ -163,7 +232,7 @@ bool ReadDerivedKeyType(JSContext* cx, JS::HandleObject subtle, JS::HandleValue 
 }
 bool DerivedKey(JSContext* cx, JS::HandleObject subtle, const std::string& name, JS::HandleValue type,
                 const std::vector<uint8_t>& raw, bool extractable, JS::HandleValue usages, JS::MutableHandleValue result) {
-  if (name == "AES-CBC" || name == "AES-GCM") return AesKeyFromRaw(cx, subtle, name, raw, extractable, usages, result);
+  if (IsAes(name)) return AesKeyFromRaw(cx, subtle, name, raw, extractable, usages, result);
   if (name == "HMAC") return HmacKeyFromRaw(cx, subtle, type, raw, extractable, usages, result);
   if (name == "HKDF" || name == "PBKDF2") return KdfKeyFromRaw(cx, subtle, name, raw, extractable, usages, result);
   return SubtleError(cx, subtle, "NotSupportedError");

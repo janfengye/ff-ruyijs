@@ -74,6 +74,19 @@ bool Pbkdf2(HashAlgorithm algorithm, const Bytes& password, const Bytes& salt, u
   return PKCS5_PBKDF2_HMAC(password.empty() ? "" : reinterpret_cast<const char*>(password.data()), int(password.size()),
                            salt.empty() ? &empty : salt.data(), int(salt.size()), int(iterations), md, int(size), out->data()) == 1;
 }
+AesBlocks::AesBlocks(const Bytes& key, bool encrypt) : encrypt_(encrypt) {
+  const EVP_CIPHER* cipher = key.size() == 16 ? EVP_aes_128_ecb() : key.size() == 24 ? EVP_aes_192_ecb()
+      : key.size() == 32 ? EVP_aes_256_ecb() : nullptr;
+  Owner<EVP_CIPHER_CTX, EVP_CIPHER_CTX_free> ctx(EVP_CIPHER_CTX_new(), EVP_CIPHER_CTX_free);
+  if (cipher && ctx && EVP_CipherInit_ex(ctx.get(), cipher, nullptr, key.data(), nullptr, encrypt) == 1 &&
+      EVP_CIPHER_CTX_set_padding(ctx.get(), 0) == 1) key_ = ctx.release();
+}
+AesBlocks::~AesBlocks() { EVP_CIPHER_CTX_free(static_cast<EVP_CIPHER_CTX*>(key_)); }
+bool AesBlocks::operator()(const uint8_t* in, uint8_t* out, size_t size) const {
+  int done = 0;
+  return key_ && size <= INT_MAX && EVP_CipherUpdate(static_cast<EVP_CIPHER_CTX*>(key_), out, &done, in, int(size)) == 1 &&
+         size_t(done) == size;
+}
 bool AesCbc(const Bytes& key, const Bytes& iv, const Bytes& input, bool encrypt, Bytes* out) {
   const auto* cipher = Cipher(key.size(), false);
   if (!cipher || iv.size() != 16 || input.size() > INT_MAX - 16) return false;

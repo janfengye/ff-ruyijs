@@ -48,8 +48,10 @@ bool PageLoad::Dynamic(Owners& owners,JS::HandleObject script,bool external) {
   resource_network::Realm* frame=nullptr;
   if(BrowsingContext* context=Find(owners.document);context&&context->resources&&
      &context->resources->Resources()!=&resources_)frame=context->resources.get();
+  std::string priority;
+  if(external&&!ScriptPriority(cx,owners.document,script,&priority))return false;
   const bool background=external&&DynamicPreloadUrl(owners,script,base,&url)&&
-      (StartPreload(url,frame),PreloadPending(PreloadKey(owners.resources,url)));
+      (StartPreload(url,frame,priority),PreloadPending(PreloadKey(owners.resources,url)));
   if(!background&&!Source(owners,script,base,&code,&filename,&defer,&failed))return false;
   if(!external){uint32_t count=0;return !code||Execute(owners,script,code,filename,&count,1,{},"injectedScript");}
   JS::RootedObject data(cx,JS_NewObjectWithGivenProto(cx,&kTask,nullptr));
@@ -119,6 +121,17 @@ bool PageLoad::DeliverDynamic(JSContext* cx,unsigned argc,JS::Value* vp) {
   std::string filename;uint32_t count=0;
   return ToUTF8(cx,name,&filename)&&loader.Execute(owners,script,code,filename,&count,2)&&
       events.Fire(script,"load",false,false);
+}
+bool PageLoad::ScriptPriority(JSContext* cx,document_model::Realm& document,JS::HandleObject script,std::string* priority){
+  JS::RootedValue value(cx);
+  priority->clear();
+  if(!document.ScriptAttribute(script,u"fetchpriority",&value))return false;
+  if(!value.isString())return true;
+  JS::RootedString text(cx,value.toString());
+  if(!ToUTF8(cx,text,priority))return false;
+  for(char& c:*priority)if(c>='A'&&c<='Z')c+='a'-'A';
+  if(*priority!="high"&&*priority!="low")priority->clear();
+  return true;
 }
 bool PageLoad::DynamicPreloadUrl(Owners& owners,JS::HandleObject script,const std::string& base,std::string* url){
   BrowsingContext* context=Find(owners.document);

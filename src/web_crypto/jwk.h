@@ -25,6 +25,16 @@ bool ReadKeyData(JSContext* cx, JS::HandleObject subtle, JS::HandleValue value, 
 // The checks every algorithm makes after its own: `alg` (when `expected` is
 // given), `ext` and `key_ops`.
 bool JwkCompatible(JSContext* cx, const Jwk& jwk, const char* expected, bool extractable, JS::HandleObject usages, bool* ok);
+// importKey for a secret key: the bytes of "raw" or of a JsonWebKey's `k` end up
+// in |out|->bytes; then the checks between the usages and the new key. |use| is
+// what JsonWebKey.use has to say.
+bool ReadSymmetricKey(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, KeyData* out);
+bool SymmetricKeyAllowed(JSContext* cx, JS::HandleObject subtle, const Jwk* jwk, const char* use, const std::string& alg,
+                         bool extractable, JS::HandleObject usages, uint32_t count);
+// A JsonWebKey exportKey made, as the JSON text wrapKey encrypts, and the
+// JsonWebKey unwrapKey decrypted. Neither can be reached by page script.
+bool JwkToJson(JSContext* cx, JS::HandleObject jwk, std::vector<uint8_t>* out);
+bool JwkFromJson(JSContext* cx, JS::HandleObject subtle, const std::vector<uint8_t>& json, JS::MutableHandleValue out);
 // importKey/exportKey's format argument and its conversion.
 bool ReadFormat(JSContext* cx, JS::HandleValue value, std::string* format);
 bool ReturnBytes(JSContext* cx, const std::vector<uint8_t>& bytes, JS::MutableHandleValue result);
@@ -43,6 +53,12 @@ bool ReadDerivedKeyType(JSContext* cx, JS::HandleObject subtle, JS::HandleValue 
                         std::optional<uint32_t>* bits);
 bool DerivedKey(JSContext* cx, JS::HandleObject subtle, const std::string& name, JS::HandleValue type,
                 const std::vector<uint8_t>& raw, bool extractable, JS::HandleValue usages, JS::MutableHandleValue result);
+// subtle_members.cpp: importKey (8) or exportKey (9) past the checks on the
+// format, for wrapKey and unwrapKey; wrap.cpp: those two.
+bool SubtleDispatch(JSContext* cx, JS::HandleObject subtle, unsigned operation, const JS::CallArgs& args, JS::MutableHandleValue result);
+bool KnownKeyFormat(const std::string& format);
+bool WrapKey(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, JS::MutableHandleValue result);
+bool UnwrapKey(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, JS::MutableHandleValue result);
 SubtleStatus OkpOperation(JSContext* cx, JS::HandleObject subtle, unsigned operation, const JS::CallArgs& args,
                           JS::MutableHandleValue result);
 SubtleStatus KdfOperation(JSContext* cx, JS::HandleObject subtle, unsigned operation, const JS::CallArgs& args,
@@ -50,6 +66,8 @@ SubtleStatus KdfOperation(JSContext* cx, JS::HandleObject subtle, unsigned opera
 // kdf.cpp: an HKDF or PBKDF2 key over raw bytes; hmac.cpp: an HMAC key.
 bool KdfKeyFromRaw(JSContext* cx, JS::HandleObject subtle, const std::string& name, const std::vector<uint8_t>& raw,
                    bool extractable, JS::HandleValue usages, JS::MutableHandleValue result);
+// kdf.cpp: exportKey of such a key once the caller has checked `extractable`.
+bool KdfExport(JSContext* cx, JS::HandleObject subtle, JS::HandleObject key, const std::string& format, JS::MutableHandleValue result);
 bool HmacKeyFromRaw(JSContext* cx, JS::HandleObject subtle, JS::HandleValue type, const std::vector<uint8_t>& raw,
                     bool extractable, JS::HandleValue usages, JS::MutableHandleValue result);
 }

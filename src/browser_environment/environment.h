@@ -199,6 +199,9 @@ class Environment final {
   // it loads again; the top-level Navigate/CommitNavigation stay the paths
   // that also write the profile model and the session history.
   bool SetFrameLocation(const std::string& url);
+  // The iframe's referrerpolicy as the new document's navigation read it
+  // (lower-case, "" without a valid one); it masks Location.ancestorOrigins.
+  void SetContainerReferrerPolicy(const std::string& policy);
   // Commits the document's agent cluster (window.originAgentCluster) after its
   // URL committed: `header` is its Origin-Agent-Cluster response field ("" when
   // absent), honoured only in a secure context.

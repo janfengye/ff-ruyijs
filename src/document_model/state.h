@@ -235,6 +235,8 @@ struct State {
   void RetireNodeLifecycle() noexcept;
   FrameCreate frameCreate = nullptr;
   FrameDiscard frameDiscard = nullptr;
+  HyperlinkPort hyperlink = nullptr;
+  void* hyperlinkContext = nullptr;
   FrameNavigate frameNavigate = nullptr;
   void* frameContext = nullptr;
   ApiMonitorPort apiMonitor = nullptr;

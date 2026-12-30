@@ -69,30 +69,26 @@ bool Generate(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, 
   return Finish(cx, subtle, hash, raw, uint32_t(bits), JS::ToBoolean(args.get(1)), args.get(2), result);
 }
 bool Import(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, JS::MutableHandleValue result) {
+  std::string format;
+  if (!ReadFormat(cx, args.get(0), &format)) return false;
+  if (format != "raw" && format != "jwk") return SubtleError(cx, subtle, "NotSupportedError");
+  // Any trouble with the hash is a SyntaxError here; `length` is not looked at.
   HashAlgorithm hash = HashAlgorithm::Sha256;
   bool known = false;
-  double bits = 0;
-  if (!ReadHash(cx, args.get(2), &hash, &known) || !Length(cx, args.get(2), &bits)) return false;
-  if (!known) return SubtleError(cx, subtle, "NotSupportedError");
-  std::string format;
-  JS::RootedString text(cx, JS::ToString(cx, args.get(0)));
-  if (!text || !ToUTF8(cx, text, &format)) return false;
-  std::vector<uint8_t> raw;
-  if (format == "raw") {
-    if (!RsaBytes(cx, args.get(1), &raw)) return false;
-  } else if (format == "jwk") {
-    if (!args.get(1).isObject()) return CryptoTypeError(cx, "importKey jwk requires a JsonWebKey");
-    std::string kty, k, alg;
-    bool has = false, hasAlg = false;
-    if (!StringMember(cx, args[1], "kty", &kty, &has) || !StringMember(cx, args[1], "k", &k, &has) ||
-        !StringMember(cx, args[1], "alg", &alg, &hasAlg)) return false;
-    if (kty != "oct" || !FromBase64Url(k, &raw) || (hasAlg && alg != JwkAlg(hash))) return SubtleError(cx, subtle, "DataError");
-  } else {
-    return SubtleError(cx, subtle, "NotSupportedError");
+  if (!ReadHash(cx, args.get(2), &hash, &known)) {
+    if (JS_IsThrowingOutOfMemory(cx)) return false;
+    JS_ClearPendingException(cx);
+    known = false;
   }
-  if (raw.empty()) return SubtleError(cx, subtle, "DataError");
-  const uint32_t length = bits ? uint32_t(bits) : uint32_t(raw.size() * 8);
-  return Finish(cx, subtle, hash, raw, length, JS::ToBoolean(args.get(3)), args.get(4), result);
+  if (!known) return SubtleError(cx, subtle, "SyntaxError");
+  KeyData data;
+  if (!ReadSymmetricKey(cx, subtle, args, &data)) return false;
+  JS::RootedObject usages(cx);
+  uint32_t count = 0;
+  const bool extractable = JS::ToBoolean(args.get(3));
+  if (!ReadKeyUsages(cx, subtle, args.get(4), {"sign", "verify"}, {"sign", "verify"}, &usages, &count) ||
+      !SymmetricKeyAllowed(cx, subtle, data.is_jwk ? &data.jwk : nullptr, "sig", JwkAlg(hash), extractable, usages, count)) return false;
+  return Finish(cx, subtle, hash, data.bytes, uint32_t(data.bytes.size() * 8), extractable, args.get(4), result);
 }
 bool Export(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, JS::MutableHandleValue result) {
   std::string format;

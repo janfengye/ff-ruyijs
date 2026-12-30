@@ -204,6 +204,7 @@ struct State {
   RetargetResolver retargetResolver = nullptr;
   void* pathContext = nullptr;
   ExceptionReporter exceptionReporter = nullptr;
+  bool (*activation)(JSContext*, JS::HandleObject, bool) = nullptr;
   StorageBrand storageBrand = nullptr;
   void* exceptionContext = nullptr;
   ApiMonitorPort apiMonitor = nullptr;

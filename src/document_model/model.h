@@ -271,7 +271,8 @@ class Model final {
   // insert, replacement or removal of the unique tree reports its document and
   // the subtrees it inserted. The observer log above stays the only record
   // list; this port keeps no state and hands out no JS value.
-  void SetStructureSink(void (*sink)(void*, DocumentId, const std::vector<NodeKey>&),
+  void SetStructureSink(void (*sink)(void*, DocumentId, const std::vector<NodeKey>& inserted,
+                                     const std::vector<NodeKey>& removed),
                         void* context) noexcept;
   // Wrapper-lifetime port: the same change point as the structure sink, with
   // both the keys that entered and the keys that left the tree. The document

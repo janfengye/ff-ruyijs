@@ -43,7 +43,7 @@ inline bool Mgf1(const OaepHash& sha, const uint8_t* seed, size_t seed_size, uin
 
 // EME-OAEP encoding of a message into an encoded_size-byte block (emLen = k).
 inline bool OaepEncode(const OaepHash& sha, const uint8_t* message, size_t size,
-                       size_t encoded_size, RandomBytes random,
+                       size_t encoded_size, const std::vector<uint8_t>& label, RandomBytes random,
                        std::vector<uint8_t>* out) {
   if (encoded_size < 2 * sha.size + 2) return false;
   if (size > encoded_size - 2 * sha.size - 2) return false;
@@ -51,7 +51,7 @@ inline bool OaepEncode(const OaepHash& sha, const uint8_t* message, size_t size,
   const uint8_t empty = 0;
   std::vector<uint8_t> db(db_size, 0), seed(sha.size);
   std::vector<uint8_t> mask(db_size > sha.size ? db_size : sha.size, 0);
-  if (!sha.digest(&empty, 0, db.data())) return false;  // lHash over the empty label
+  if (!sha.digest(label.empty() ? &empty : label.data(), label.size(), db.data())) return false;  // lHash
   db[db_size - size - 1] = 0x01;
   for (size_t i = 0; i < size; ++i) db[db_size - size + i] = message[i];
   if (!random(seed.data(), seed.size())) return false;
@@ -69,13 +69,13 @@ inline bool OaepEncode(const OaepHash& sha, const uint8_t* message, size_t size,
 // EME-OAEP decoding; false when the block does not decode (the caller reports
 // OperationError, as Firefox does for a bad padding).
 inline bool OaepDecode(const OaepHash& sha, const uint8_t* encoded, size_t size,
-                       std::vector<uint8_t>* out) {
+                       const std::vector<uint8_t>& label, std::vector<uint8_t>* out) {
   if (size < 2 * sha.size + 2 || encoded[0] != 0) return false;
   const size_t db_size = size - sha.size - 1;
   const uint8_t empty = 0;
   std::vector<uint8_t> label_hash(sha.size, 0), seed(sha.size), db(db_size, 0);
   std::vector<uint8_t> mask(db_size > sha.size ? db_size : sha.size, 0);
-  if (!sha.digest(&empty, 0, label_hash.data())) return false;
+  if (!sha.digest(label.empty() ? &empty : label.data(), label.size(), label_hash.data())) return false;
   for (size_t i = 0; i < sha.size; ++i) seed[i] = encoded[1 + i];
   for (size_t i = 0; i < db_size; ++i) db[i] = encoded[1 + sha.size + i];
   if (!Mgf1(sha, db.data(), db_size, mask.data(), sha.size)) return false;
@@ -110,19 +110,19 @@ inline bool RsaApply(const RsaKey& key, const std::vector<uint8_t>& exponent,
 }
 
 inline bool RsaOaepEncrypt(const RsaKey& key, const OaepHash& sha, const uint8_t* message,
-                           size_t size, RandomBytes random,
+                           size_t size, const std::vector<uint8_t>& label, RandomBytes random,
                            std::vector<uint8_t>* out) {
   std::vector<uint8_t> encoded;
-  if (!OaepEncode(sha, message, size, key.modulus.size(), random, &encoded)) return false;
+  if (!OaepEncode(sha, message, size, key.modulus.size(), label, random, &encoded)) return false;
   return RsaApply(key, key.exponent, encoded.data(), encoded.size(), out);
 }
 
 inline bool RsaOaepDecrypt(const RsaKey& key, const OaepHash& sha, const uint8_t* ciphertext,
-                           size_t size, std::vector<uint8_t>* out) {
+                           size_t size, const std::vector<uint8_t>& label, std::vector<uint8_t>* out) {
   if (!key.HasPrivate()) return false;
   std::vector<uint8_t> encoded;
   if (!RsaPrivate(key, ciphertext, size, &encoded)) return false;
-  return OaepDecode(sha, encoded.data(), encoded.size(), out);
+  return OaepDecode(sha, encoded.data(), encoded.size(), label, out);
 }
 
 }  // namespace ruyijs::domain::crypto

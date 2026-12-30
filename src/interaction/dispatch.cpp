@@ -67,6 +67,15 @@ bool Realm::CurrentEvent(JS::MutableHandleValue out) {
   out.set(state_->currentEvent ? *state_->currentEvent : JS::UndefinedValue());
   return JS_WrapValue(state_->cx, out);
 }
+namespace {
+// Read before the listeners run, which may change nothing about it.
+bool PlainClick(const Event& event) {
+  return IsA(event.kind, Iface::Mouse) && EventTypeIs(event, "click") &&
+         JS::GetReservedSlot(event.object, kEventButton).toInt32() == 0 &&
+         !(JS::GetReservedSlot(event.object, kEventModifiers).toInt32() &
+           (domain::kControlMask | domain::kShiftMask | domain::kMetaMask));
+}
+}  // namespace
 bool Dispatch(JSContext* cx, unsigned argc, JS::Value* vp) {
   auto args = JS::CallArgsFromVp(argc, vp);
   JS::RootedObject target(cx);
@@ -86,11 +95,14 @@ bool Dispatch(JSContext* cx, unsigned argc, JS::Value* vp) {
                                     "Event is uninitialized or already being dispatched");
   }
   JS::RootedString type(cx, event->type);
+  const bool click = PlainClick(*event), bubbles = event->value.bubbles();
   PreparedPath path(cx);
   if (!PreparePath(*state, target, *event, &path)) return false;
   bool result = Deliver(*event, path);
   args.rval().setBoolean(result);
-  return true;
+  // A plain click a page makes up works like a real one: a mouse event of the
+  // first button without a key held for something else.
+  return !result || !click || !state->activation || state->activation(cx, target, bubbles);
 }
 bool Realm::Dispatch(JS::HandleObject target, JS::HandleObject event) {
   State& state = *state_;

@@ -18,7 +18,8 @@ namespace ruyijs {
 namespace {
 // The src of every classic <script> start tag (stylesheets load through the
 // Styling owner's own path and are not preloaded here).
-void Collect(const std::string& markup, std::vector<std::string>* urls) {
+struct Reference { std::string url, priority; };
+void Collect(const std::string& markup, std::vector<Reference>* urls) {
   size_t at = 0;
   while ((at = markup.find('<', at)) != std::string::npos) {
     ++at;
@@ -43,7 +44,12 @@ void Collect(const std::string& markup, std::vector<std::string>* urls) {
     const char quote = tag[value++];
     const size_t close = tag.find(quote, value);
     if (close == std::string::npos || close == value) continue;
-    urls->push_back(tag.substr(value, close - value));
+    std::string priority;
+    for (const char* wanted : {"high", "low"}) {
+      const std::string name = std::string("fetchpriority=") + wanted, quoted = std::string("fetchpriority=\"") + wanted + '"';
+      if (tag.find(name) != std::string::npos || tag.find(quoted) != std::string::npos) priority = wanted;
+    }
+    urls->push_back({tag.substr(value, close - value), priority});
     if (urls->size() >= 64) return;
   }
 }
@@ -60,13 +66,13 @@ void PageLoad::StartPreloads(JS::HandleString markup, const std::string& base,
   if (!transport_ || base.empty()) return;
   std::string text;
   if (!ToUTF8(cx_, markup, &text)) return;
-  std::vector<std::string> references;
+  std::vector<Reference> references;
   Collect(text, &references);
-  for (const std::string& reference : references) {
+  for (const Reference& reference : references) {
     std::string url;
     // One speculative request per URL: the first script element that asks
     // takes it, a repeated <script src> fetches again as the parser would.
-    if (resource_network::ResolveURL(base, reference, &url)) StartPreload(url, frame);
+    if (resource_network::ResolveURL(base, reference.url, &url)) StartPreload(url, frame, reference.priority);
   }
 }
 std::string PageLoad::PreloadKey(const resource_network::Model& model, const std::string& url) const {
@@ -82,13 +88,14 @@ void PageLoad::FinishPreload(void* target, resource_network::AsyncHttpResult&& r
             result.response.status >= 200 && result.response.status <= 299;
   slot.http = std::move(result.response);
 }
-bool PageLoad::StartPreload(const std::string& url, resource_network::Realm* frame) {
+bool PageLoad::StartPreload(const std::string& url, resource_network::Realm* frame, const std::string& priority) {
   if (!transport_) return false;
   const std::string key = frame ? PreloadKey(frame->Resources(), url) : url;
   if (preloads_.count(key)) return false;
   std::shared_ptr<Preload> slot = std::make_shared<Preload>();
   resource_network::HttpOptions options;
   options.initiator = "script";
+  options.priority = priority;
   if (frame) {
     // The frame's own source: its Model builds the request (Referer,
     // Sec-Fetch-Site, cookie partition) and records its Resource Timing.

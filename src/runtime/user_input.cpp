@@ -77,7 +77,7 @@ bool Click(JSContext* cx, BrowsingContext& active, JS::HandleObject target, doub
   if (!Pointer(cx, target, "pointerup", x, y, 0, 0, true, clock) ||
       (pointerAllowed && !Mouse(cx, target, "mouseup", x, y, 0, 1, true, clock)) ||
       !Pointer(cx, target, "click", x, y, 0, 0, true, clock, &clickAllowed)) return false;
-  return !clickAllowed || document_model::Activate(cx, target);
+  return !clickAllowed || document_model::Activate(cx, target, true, true);
 }
 bool Delay(JSContext* cx, JS::HandleObject request, const char* name, double* value) {
   bool present = false;

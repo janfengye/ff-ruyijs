@@ -90,16 +90,21 @@ bool Import(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, co
   // No `use` value goes with a derivation key.
   return (ok && !data.jwk.Has("use")) || SubtleError(cx, subtle, "DataError");
 }
-// Firefox 160 exports PBKDF2 keys, and HKDF keys not at all.
+// Firefox 160 exports PBKDF2 keys, and HKDF keys not at all; wrapKey takes both.
 bool Export(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, const std::string& name, JS::MutableHandleValue result) {
   std::string format;
   JS::RootedObject key(cx, &args[1].toObject());
-  Bytes raw;
   if (!ReadFormat(cx, args.get(0), &format)) return false;
   if (!JS::GetReservedSlot(key, KeyExtractable).toBoolean()) return SubtleError(cx, subtle, "InvalidAccessError");
+  if (name != "PBKDF2") return SubtleError(cx, subtle, "NotSupportedError");
+  return KdfExport(cx, subtle, key, format, result);
+}
+}  // namespace
+bool KdfExport(JSContext* cx, JS::HandleObject subtle, JS::HandleObject key, const std::string& format, JS::MutableHandleValue result) {
+  Bytes raw;
   if (!ReadKeyMaterial(cx, key, &raw)) return SubtleError(cx, subtle, "OperationError");
-  if (name == "PBKDF2" && format == "raw" && !raw.empty()) return ReturnBytes(cx, raw, result);
-  if (name != "PBKDF2" || format != "jwk") return SubtleError(cx, subtle, "NotSupportedError");
+  if (format == "raw" && !raw.empty()) return ReturnBytes(cx, raw, result);
+  if (format != "jwk") return SubtleError(cx, subtle, "NotSupportedError");
   JS::RootedObject jwk(cx, JS_NewPlainObject(cx)), ops(cx, KeyOps(cx, key));
   if (!jwk || !ops || !JS_DefineProperty(cx, jwk, "ext", JS::TrueHandleValue, JSPROP_ENUMERATE) ||
       !DefineString(cx, jwk, "k", Base64Url(raw)) || !JS_DefineProperty(cx, jwk, "key_ops", ops, JSPROP_ENUMERATE) ||
@@ -107,7 +112,6 @@ bool Export(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, co
   result.setObject(*jwk);
   return true;
 }
-}  // namespace
 bool KdfKeyFromRaw(JSContext* cx, JS::HandleObject subtle, const std::string& name, const std::vector<uint8_t>& raw,
                    bool extractable, JS::HandleValue requested, JS::MutableHandleValue result) {
   JS::RootedObject usages(cx), algorithm(cx, JS_NewPlainObject(cx));

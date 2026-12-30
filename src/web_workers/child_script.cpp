@@ -21,7 +21,9 @@ bool Child::EvaluateStartup(std::string_view frame, const ChildStartup& startup)
   if (url.rfind("blob:", 0) != 0) {
     std::string final;
     bool ok = false;
-    if (!scriptPort_ || !scriptPort_(scriptContext_, url, url, &final, &fetched, &ok)) JS_ClearPendingException(cx_);
+    // A service worker script has a destination of its own, not reproduced here.
+    const char* const destination = dedicated() ? "worker" : shared() ? "sharedworker" : "";
+    if (!scriptPort_ || !scriptPort_(scriptContext_, url, url, destination, &final, &fetched, &ok)) JS_ClearPendingException(cx_);
     if (!ok) {
       closed_ = true;
       return pipe_.Queue(std::string(1, '\x04'));

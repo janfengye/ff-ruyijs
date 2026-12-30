@@ -44,6 +44,10 @@ bool RsaUsage(JSContext* cx, JS::HandleObject usages, const char* name, bool* pr
 bool RsaKeyType(JSContext* cx, JS::HandleObject key, std::string* type, bool* extractable);
 bool RsaCryptOperation(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, bool encrypt,
                        JS::MutableHandleValue result);
+// One RSA-OAEP encryption or decryption with a key whose usage the caller has
+// checked; wrapKey and unwrapKey share it.
+bool RsaOaepTransform(JSContext* cx, JS::HandleObject subtle, JS::HandleValue algorithm, JS::HandleObject key,
+                      const std::vector<uint8_t>& data, bool encrypt, std::vector<uint8_t>* out);
 bool RsaSignOperation(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, const std::string& name,
                       bool verify, JS::MutableHandleValue result);
 bool RsaGenerateOperation(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, const std::string& name,

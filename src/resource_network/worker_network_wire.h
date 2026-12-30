@@ -83,10 +83,12 @@ inline bool EncodeRequest(const Request& r, std::string* out) {
   w.Number(uint32_t(r.options.cors));
   return w.Text(r.method) && w.Text(r.url) && w.Pairs(r.headers) &&
          w.Text(r.body, Limits::body_bytes) && w.Text(r.options.source) &&
-         w.Text(r.options.referrer) && w.Text(r.options.referrerPolicy) && w.Text(r.options.mode);
+         w.Text(r.options.referrer) && w.Text(r.options.referrerPolicy) && w.Text(r.options.mode) &&
+         w.Text(r.options.priority) && w.Text(r.options.destination);
 }
 // `data` excludes the leading kRequest byte. The initiator is always "fetch":
-// a Worker crosses this channel only from its fetch entry.
+// a Worker crosses this channel only from its fetch entry, and for its own
+// scripts, which `destination` tells apart.
 inline bool DecodeRequest(std::string_view data, Request* r) {
   Reader in(data);
   uint32_t redirect = 0, credentials = 0, cors = 0;
@@ -95,7 +97,8 @@ inline bool DecodeRequest(std::string_view data, Request* r) {
       cors > 1 || !in.Text(&r->method) || !in.Text(&r->url) || !in.Pairs(&r->headers) ||
       !in.Text(&r->body, Limits::body_bytes) || !in.Text(&r->options.source) ||
       !in.Text(&r->options.referrer) || !in.Text(&r->options.referrerPolicy) ||
-      !in.Text(&r->options.mode) || !in.Done()) return false;
+      !in.Text(&r->options.mode) || !in.Text(&r->options.priority) ||
+      !in.Text(&r->options.destination) || !in.Done()) return false;
   r->redirect = RedirectMode(redirect);
   r->options.credentials = Credentials(credentials);
   r->options.cors = cors != 0;

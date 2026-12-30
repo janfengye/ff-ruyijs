@@ -194,6 +194,9 @@ class Realm {
   // Clear both before their context owners are destroyed, after the final drain.
   void SetPathResolver(PathResolver callback, RetargetResolver retarget, void* context);
   void SetExceptionReporter(ExceptionReporter callback, void* context);
+  // The activation behavior of a click a page dispatches itself (links, buttons).
+  // `ancestors`: the event bubbles, so it may reach the one of an ancestor.
+  void SetActivationPort(bool (*port)(JSContext*, JS::HandleObject target, bool ancestors));
   void SetStorageBrand(StorageBrand callback);
   void SetApiMonitor(ApiMonitorPort callback, void* context);
   void SetReclaimPort(ReclaimPort callback, void* context);

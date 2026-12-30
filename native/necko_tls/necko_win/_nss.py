@@ -65,7 +65,7 @@ def _array(values):
 
 
 def native_profile(version):
-    """Build the necko_tls_profile for a Firefox version ("100".."160")."""
+    """Build the necko_tls_profile for a Firefox version ("100".."162")."""
     profile = TLS_PROFILES[version]
     arrays = [
         _array(profile.ciphers),

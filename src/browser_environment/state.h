@@ -87,6 +87,8 @@ struct State final {
   // Document::mCachedAncestorOrigins / Location::mRelevantDocNullAncestorOriginsList).
   JS::PersistentRootedObject stringListPrototype;
   JS::PersistentRootedObject ancestorOrigins;
+  // The frame element's referrerpolicy when this document's navigation started.
+  std::string containerReferrerPolicy;
   JS::PersistentRootedObject detachedAncestorOrigins;
   // The HTML PDF viewing surface: the two array-likes whose own properties hold
   // the plugin and MIME type instances (plugins.cpp). Also the one External

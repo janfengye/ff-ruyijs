@@ -109,7 +109,7 @@ bool PageLoad::Complete(JS::HandleObject task) {
   return !frame || document.ScriptGeneration() != generation ||
          scheduling_.Retired(page) || FireFrameElementLoad(*target);
 }
-bool PageLoad::QueueFrameLoad(BrowsingContext& target, const std::string& url) {
+bool PageLoad::QueueFrameLoad(BrowsingContext& target, const std::string& url, const FrameNavigation& navigation) {
   JSAutoRealm realm(cx_, target.page);
   JS::RootedObject task(cx_, JS_NewObjectWithGivenProto(cx_, &kCompletion, nullptr));
   JS::RootedFunction fn(cx_, js::NewFunctionWithReserved(cx_, DeliverFrameLoad, 0, 0,
@@ -125,6 +125,7 @@ bool PageLoad::QueueFrameLoad(BrowsingContext& target, const std::string& url) {
   JS::SetReservedSlot(task, Done, JS::BooleanValue(false));
   JS::SetReservedSlot(task, Callback, JS::ObjectValue(*callback));
   JS::SetReservedSlot(task, Url, JS::StringValue(href));
+  target.queuedNavigation = navigation;  // like the token, the newest load's
   js::SetFunctionNativeReserved(callback, 0, JS::ObjectValue(*task));
   if (!scheduling_.PostTask(callback)) return false;
   target.loadCompletion = task;
@@ -150,7 +151,8 @@ bool PageLoad::RunFrameLoad(JS::HandleObject task) {
   if (!ToUTF8(cx_, href, &url)) return false;
   // As before, a child document that cannot load does not fail the task queue
   // (Firefox reports an element `error`, D8).
-  if (!LoadFrame(*target, url)) JS_ClearPendingException(cx_);
+  const FrameNavigation navigation = target->queuedNavigation;
+  if (!LoadFrame(*target, url, navigation)) JS_ClearPendingException(cx_);
   return true;
 }
 bool PageLoad::WaitForCompletion(JS::HandleObject task) {

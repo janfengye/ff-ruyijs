@@ -62,10 +62,12 @@ domain::NodeId Build(domain::DocumentAggregate& document, TreeState& tree,
 // `owner`, which throws on failure. `tag` is the insertion context element's
 // local name and selects the content model. The caller moves the children out
 // and then removes the emptied root.
+// `images` collects the <img> elements made with a src, for FragmentImages.
 domain::NodeId ParseFragmentRoot(const html::Budget& charge, const Limits& limits,
                                  domain::DocumentAggregate& owner, DomStringView tag,
                                  DomStringView markup, const html::TemplateSink& templates,
-                                 html::TagSpace space = html::TagSpace::Html);
+                                 html::TagSpace space = html::TagSpace::Html,
+                                 std::vector<domain::NodeId>* images = nullptr);
 // Namespace of a fragment context element (Html for anything else).
 html::TagSpace ContextSpace(const domain::DocumentAggregate& owner, domain::NodeId node);
 // Local name of the fragment context element; a Document or any other
@@ -119,7 +121,7 @@ struct Model::Impl {
   }
   // Structure-change port; runs on every successful tree edit, recording or
   // not, so a consumer never depends on the observer log being enabled.
-  void (*structureSink)(void*, DocumentId, const std::vector<NodeKey>&) = nullptr;
+  void (*structureSink)(void*, DocumentId, const std::vector<NodeKey>&, const std::vector<NodeKey>&) = nullptr;
   void* structureSinkContext = nullptr;
   // Wrapper-lifetime port: the same committed change point, carrying both the
   // keys that entered and the keys that left the tree, so a realm can root or
@@ -156,9 +158,16 @@ struct Model::Impl {
   void (*reclaim)(void*) = nullptr;
   void* reclaimContext = nullptr;
   mutable bool reclaiming = false;
+  // The attribute port for the images of a parsed fragment once they are in
+  // place: their source loads as if a setter had written it.
+  void FragmentImages(DocumentId document, const std::vector<domain::NodeId>& images) {
+    if (!attributeSink) return;
+    for (domain::NodeId image : images)
+      attributeSink(attributeSinkContext, document, Key(document, image), DomStringView(u"src"), DomStringView(), nullptr);
+  }
   void NotifyStructure(DocumentId document, const std::vector<NodeKey>& inserted,
                        const std::vector<NodeKey>& removed) {
-    if (structureSink) structureSink(structureSinkContext, document, inserted);
+    if (structureSink) structureSink(structureSinkContext, document, inserted, removed);
     if (treeSink) treeSink(treeSinkContext, document, inserted, removed);
   }
   // Attribute-change port; runs on every committed attribute write, recording

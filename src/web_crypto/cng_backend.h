@@ -15,6 +15,20 @@ bool AesCbc(const Bytes& key, const Bytes& iv, const Bytes& input, bool encrypt,
 // AES-GCM; `tagBytes` 4..16. Encrypt returns ciphertext || tag; decrypt takes it.
 bool AesGcm(const Bytes& key, const Bytes& iv, const Bytes& aad, size_t tagBytes,
             const Bytes& input, bool encrypt, Bytes* out);
+// AES on whole blocks (ECB, no padding) with one key in one direction, for the
+// modes of domain/crypto/aes_modes.h. A call fails when the key did not import.
+class AesBlocks {
+ public:
+  AesBlocks(const Bytes& key, bool encrypt);
+  ~AesBlocks();
+  AesBlocks(const AesBlocks&) = delete;
+  AesBlocks& operator=(const AesBlocks&) = delete;
+  bool operator()(const uint8_t* in, uint8_t* out, size_t size) const;
+ private:
+  void* provider_ = nullptr;
+  void* key_ = nullptr;
+  bool encrypt_;
+};
 // A fresh key pair of `curve` (ECDSA or ECDH provider).
 bool EcGenerate(const domain::crypto::EcCurve& curve, bool ecdh, domain::crypto::EcKey* out);
 // The public point is on the curve (CNG import accepts it).

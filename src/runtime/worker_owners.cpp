@@ -72,9 +72,9 @@ bool WorkerOwners::Install(JS::HandleObject globalScopePrototype) {
   p.indexeddb.SetTaskPort(&PostTask, &p.scheduling);
   p.permissions.SetTaskPort(&PostTask, &p.scheduling);
   p.locks.SetTaskPort(&PostTask, &p.scheduling);
-  p.child.SetScriptPort([](void* context, std::string_view base, std::string_view input, std::string* url,
-                           std::string* source, bool* ok) {
-    return static_cast<resource_network::Realm*>(context)->FetchWorkerScript(base, input, url, source, ok);
+  p.child.SetScriptPort([](void* context, std::string_view base, std::string_view input, const char* destination,
+                           std::string* url, std::string* source, bool* ok) {
+    return static_cast<resource_network::Realm*>(context)->FetchWorkerScript(base, input, destination, url, source, ok);
   }, &p.resources);
   if (!p.resources.InstallWorkerTransports(p.helpers, !p.child.service()) || !p.indexeddb.InstallWorker(globalScopePrototype))
     return false;

@@ -11,6 +11,11 @@ struct HttpOptions {
   bool cors=false;
   std::string referrer="about:client",referrerPolicy,mode;
   bool urgent=false;
+  // Fetch RequestPriority or the element's fetchpriority: "high", "low", else auto.
+  std::string priority;
+  // Sec-Fetch-Dest of a request the Worker channel makes for something other
+  // than fetch(): "worker", "sharedworker" or, for importScripts, "script".
+  std::string destination;
   // A top-level navigation the browser itself starts (address bar, reload of
   // such a document): no initiator document, so no Referer and Sec-Fetch-Site
   // "none", with the user activation that sends Sec-Fetch-User (Firefox

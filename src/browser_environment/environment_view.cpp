@@ -216,6 +216,11 @@ bool Environment::CommitNavigation(const std::string& url, bool replace) {
   return true;
 }
 
+void Environment::SetContainerReferrerPolicy(const std::string& policy) {
+  state_->containerReferrerPolicy = policy;
+  state_->ancestorOrigins = nullptr;
+}
+
 bool Environment::SetFrameLocation(const std::string& url) {
   // The runtime frame owner is the only caller, and only for a child context:
   // a main context has no shared parent. The URL is already absolute (the

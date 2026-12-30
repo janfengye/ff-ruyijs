@@ -192,6 +192,7 @@ void Realm::SetPathResolver(PathResolver callback, RetargetResolver retarget, vo
   state_->retargetResolver = retarget;
   state_->pathContext = context;
 }
+void Realm::SetActivationPort(bool (*port)(JSContext*, JS::HandleObject, bool)) { state_->activation = port; }
 void Realm::SetExceptionReporter(ExceptionReporter callback, void* context) {
   state_->exceptionReporter = callback;
   state_->exceptionContext = context;

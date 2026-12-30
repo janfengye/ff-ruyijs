@@ -53,8 +53,7 @@ bool RequestInitInput(State& state, JS::HandleValue input, RequestInitFields* in
   if (!get("method", InitMethod) || (!value.isUndefined() && !Convert(cx,value,&d.method))) return false;
   if (!get("mode", InitMode) || (!value.isUndefined() && !Enum(cx,value,&d.mode,
       {"cors","no-cors","same-origin","navigate"}))) return false;
-  std::string priority;
-  if (!get("priority", InitPriority) || (!value.isUndefined() && !Enum(cx,value,&priority,{"auto","high","low"}))) return false;
+  if (!get("priority", InitPriority) || (!value.isUndefined() && !Enum(cx,value,&d.priority,{"auto","high","low"}))) return false;
   if (!get("redirect", InitRedirect) || (!value.isUndefined() && !Enum(cx,value,&d.redirect,
       {"follow","error","manual"}))) return false;
   if (!get("referrer", InitReferrer) || (!value.isUndefined() && !EncodeBodyText(cx,value,&d.referrer))) return false;

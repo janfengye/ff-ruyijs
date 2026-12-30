@@ -502,7 +502,7 @@ def main(argv=None):
     parser.add_argument("--output", "-o", type=Path, help="JSON report file")
     parser.add_argument("--test-api", action="store_true", help="Test business API")
     parser.add_argument("--tls", default="160",
-                        help="Firefox version (100-160) for the TLS ClientHello and the User-Agent")
+                        help="Firefox version (100-162) for the TLS ClientHello and the User-Agent")
     px = parser.add_mutually_exclusive_group()
     px.add_argument("--proxy", help="HTTP(S) proxy")
     px.add_argument("--direct", action="store_true", help="Direct (no proxy)")

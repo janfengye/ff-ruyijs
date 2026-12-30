@@ -90,7 +90,8 @@ Status Model::SetInnerHtml(NodeKey key, DomStringView markup) noexcept {
     BindTemplateSink(sink, State(), key.document);
     // Fragment parsing: an unpublished html root collects the new nodes, so a
     // failure destroys only them and the old children stay in place.
-    const domain::NodeId root = ParseFragmentRoot(charge, State().limits, owner, tag, markup, sink, space);
+    std::vector<domain::NodeId> images;
+    const domain::NodeId root = ParseFragmentRoot(charge, State().limits, owner, tag, markup, sink, space, &images);
     const auto old = owner.require(key.node).child_ids();
     try {
       // Copies: the fragment root is emptied as each child moves into place.
@@ -104,6 +105,7 @@ Status Model::SetInnerHtml(NodeKey key, DomStringView markup) noexcept {
       // The replacement is one record with both sides, taken at the same
       // change point that moved the nodes.
       State().NoteReplace(key, parsed, old);
+      State().FragmentImages(key.document, images);
     } catch (...) {
       owner.remove_node(root);
       throw;
@@ -156,7 +158,7 @@ DomString ContextTag(const domain::DocumentAggregate& owner, domain::NodeId node
 domain::NodeId ParseFragmentRoot(const html::Budget& charge, const Limits& limits,
                                  domain::DocumentAggregate& owner, DomStringView tag,
                                  DomStringView markup, const html::TemplateSink& templates,
-                                 html::TagSpace space) {
+                                 html::TagSpace space, std::vector<domain::NodeId>* images) {
   RequireHtml(owner);
   if (markup.size() > limits.text_units)
     throw domain::DomError(domain::DomErrorCode::LimitExceeded, "Markup exceeds the DOM text limit");
@@ -169,6 +171,16 @@ domain::NodeId ParseFragmentRoot(const html::Budget& charge, const Limits& limit
     html::TreeState tree;
     tree.root = tree.html = root;
     tree.template_sink = &templates;
+    struct Images { domain::DocumentAggregate& owner; std::vector<domain::NodeId>* list; } found{owner, images};
+    html::ParserNotice notice;
+    notice.context = &found;
+    notice.attributes = [](void* context, uint64_t, uint64_t target, DomStringView name, const DomString*) {
+      auto& found = *static_cast<Images*>(context);
+      const auto* element = found.owner.get_element(target);
+      if (name == DomStringView(u"src") && element && element->tag_name().html() &&
+          element->tag_name().local16() == DomStringView(u"img")) found.list->push_back(target);
+    };
+    if (images) tree.notice = &notice;
     tree.context_space = space;
     tree.foreign = space != html::TagSpace::Html;
     tokenizer.Follow(&tree.foreign);

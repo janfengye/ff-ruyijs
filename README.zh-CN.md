@@ -68,7 +68,7 @@ python -m pip install --upgrade ruyijs
 验证安装：
 ```python
 import ruyijs
-print(ruyijs.__version__)   # 0.4.8
+print(ruyijs.__version__)   # 0.4.9
 ```
 
 ### 从源码构建
@@ -158,13 +158,13 @@ with Context() as context:
 
 页面内 `fetch` 与 XHR 走真实 HTTP/1.1、2、3，并通过按上下文隔离的代理。用 `put_resource()` 自行提供响应即可离线复跑整条已捕获的流程。用 `net_log()` 查看每一次请求。macOS 上页面走直连 HTTPS。有 xpcshell 时代理仍走它；没有时走 HTTP CONNECT（`docs/macos.zh-CN.md`）。
 
-### 原生 TLS 指纹 —— 自由切换 Firefox 100 – 160
+### 原生 TLS 指纹 —— 自由切换 Firefox 100 – 162
 
 网络栈使用 Firefox 自身的 **Necko + NSS**（与真实 Firefox 完全一致的 TLS 库）。TLS ClientHello 中的密码套件、扩展、ALPN、密钥共享及其排列顺序均由真实 NSS 库生成，而非模拟，基于 TLS 指纹检测的反爬系统无法区分 ruyiJS 与真实 Firefox 的流量。
 
-Necko 传输层可**自由切换 Firefox 100 – 160 的 TLS 配置**，每个版本均精确复现该版本的 ClientHello，在线上呈现不同的 JA3 / JA4 指纹——可用于轮换浏览器身份、规避按版本封禁，或测试站点对不同 Firefox 版本的反应。
+Necko 传输层可**自由切换 Firefox 100 – 162 的 TLS 配置**，每个版本均精确复现该版本的 ClientHello，在线上呈现不同的 JA3 / JA4 指纹——可用于轮换浏览器身份、规避按版本封禁，或测试站点对不同 Firefox 版本的反应。
 
-每个 Context 用 `tls=` 选择版本（`"100"`–`"160"`，默认 160）。在 Windows 上，这会改变该 Context 的 Necko 传输层的 TLS ClientHello、HTTP/2 设置和 HTTP/3 优先级；加上 `match_tls_ua=True`，`navigator.userAgent` 和 User-Agent 请求头会使用同一版本（自己设置的 User-Agent 优先；页面能读到的其他内容仍是 Firefox 160）。在 macOS 上，库报告 NSS 3.131 时，直连 HTTPS 走 arm64 `libnecko_core.dylib`。外壳先找 `dist/necko_tls/libnecko_core.dylib`，再找暂存的 `dist/necko` 副本。已经设置的 `NECKO_CORE_LIBRARY` 优先。`Context()` 和 `Context(tls="100")` 都打开了 `https://example.com/`，状态 200，协议 `h2`。测到的握手是 159 为 15 个套件、5 个组、3 个 key share，100 为 17、6、2。簇边界 100、119、132、135、151、154、156、159 的库内 GET 也返回 200 和 `h2`，个数与配置表一致。其余版本没有逐个当页面打开。调用方没写的请求头和 HTTP/2 设置跟随 0.2.1 产品表里这个 `tls=` 的值。调用方写了的头优先。这份表里的 HTTP/3 字段不用，HTTP/3 也没有变。代理、库缺失或 NSS 版本不同仍走 donor xpcshell。这次没有重测代理。明文 HTTP 仍从这份 donor 返回 `necko 804b0033`（`docs/tls-profile.zh-CN.md`）。PyPI 上的 macOS wheel 不带 xpcshell，所以代理这种情况在那里不可用。
+每个 Context 用 `tls=` 选择版本（`"100"`–`"162"`，默认 160；161 和 162 的取值与 160 相同，真实的 Firefox 也是如此；Firefox 162 在 HTTP/3 请求开头多发的 PRIORITY_UPDATE 帧，以及它给 `fetch()` 改用的 `Priority` 请求头，没有复现）。在 Windows 上，这会改变该 Context 的 Necko 传输层的 TLS ClientHello、HTTP/2 设置和 HTTP/3 优先级；加上 `match_tls_ua=True`，`navigator.userAgent` 和 User-Agent 请求头会使用同一版本（自己设置的 User-Agent 优先；页面能读到的其他内容仍是 Firefox 160）。在 macOS 上，库报告 NSS 3.131 时，直连 HTTPS 走 arm64 `libnecko_core.dylib`。外壳先找 `dist/necko_tls/libnecko_core.dylib`，再找暂存的 `dist/necko` 副本。已经设置的 `NECKO_CORE_LIBRARY` 优先。`Context()` 和 `Context(tls="100")` 都打开了 `https://example.com/`，状态 200，协议 `h2`。测到的握手是 159 为 15 个套件、5 个组、3 个 key share，100 为 17、6、2。簇边界 100、119、132、135、151、154、156、159 的库内 GET 也返回 200 和 `h2`，个数与配置表一致。其余版本没有逐个当页面打开。调用方没写的请求头和 HTTP/2 设置跟随 0.2.1 产品表里这个 `tls=` 的值。调用方写了的头优先。这份表里的 HTTP/3 字段不用，HTTP/3 也没有变。代理、库缺失或 NSS 版本不同仍走 donor xpcshell。这次没有重测代理。明文 HTTP 仍从这份 donor 返回 `necko 804b0033`（`docs/tls-profile.zh-CN.md`）。PyPI 上的 macOS wheel 不带 xpcshell，所以代理这种情况在那里不可用。
 
 ```python
 with Context(proxy="http://127.0.0.1:7890", timeout=30, tls="120") as context:

@@ -8,29 +8,92 @@
 #include "browser_environment/environment.h"
 #include "interaction/realm.h"
 #include "runtime/runtime.h"
+#include "jsfriendapi.h"
+#include "js/CompilationAndEvaluation.h"
+#include "js/Object.h"
 #include "js/PropertyAndElement.h"
+#include "js/String.h"
 #include "js/Realm.h"
+#include "js/SourceText.h"
+#include "js/StableStringChars.h"
 #include <vector>
 
 namespace ruyijs::document_model {
 using namespace focus_detail;
 namespace {
-// Follows `key`'s hyperlink in the main document's browsing context.
-bool FollowHyperlink(State& s, NodeKey key) {
-  DomString raw;
-  if (!Has(s, key, u"href", &raw) || !Same(OwnerDocument(s, key), s.main)) return true;
+// The script of a javascript: link, percent-decoded, run as a task of its page.
+bool RunLinkScript(JSContext* cx, unsigned argc, JS::Value* vp) {
+  auto args = JS::CallArgsFromVp(argc, vp);
+  auto& s = *static_cast<State*>(js::GetFunctionNativeReserved(&args.callee(), 0).toPrivate());
+  JS::RootedString code(cx, js::GetFunctionNativeReserved(&args.callee(), 1).toString());
+  args.rval().setUndefined();
+  JSAutoRealm realm(cx, s.page);
+  JS::AutoStableStringChars characters(cx);
+  JS::SourceText<char16_t> source;
+  JS::RootedValue href(cx), ignored(cx);
+  std::string file;
+  if (!s.environment.URL(&href) || !characters.initTwoByte(cx, code)) return false;
+  JS::RootedString text(cx, href.toString());
+  if (!ToUTF8(cx, text, &file)) return false;
+  JS::CompileOptions options(cx);
+  options.setFileAndLine(file.c_str(), 1);
+  // A string the script leaves behind would become the document in Firefox; it is dropped here.
+  return source.init(cx, characters.twoByteChars(), JS_GetStringLength(code), JS::SourceOwnership::Borrowed) &&
+         JS::Evaluate(cx, options, source, &ignored);
+}
+bool QueueLinkScript(State& s, NodeKey key, const std::string& href) {
   JSContext* cx = s.cx;
-  JS::RootedValue base(cx), source(cx);
-  JS::RootedObject location(cx, s.environment.location());
-  std::string baseText, rawText, href;
-  if (!location || !s.environment.URL(&base) || !Value(cx, DomStringView(raw), &source)) return true;
-  JS::RootedString baseString(cx, base.toString()), rawString(cx, source.toString());
-  if (!ToUTF8(cx, baseString, &baseText) || !ToUTF8(cx, rawString, &rawText) ||
-      !s.Check(ReadHyperlink(rawText, baseText, HyperlinkField::Href, &href))) return false;
-  JS::RootedString text(cx, JS_NewStringCopyN(cx, href.data(), href.size()));
-  if (!text) return false;
-  JS::RootedValue url(cx, JS::StringValue(text));
-  return JS_SetProperty(cx, location, "href", url);
+  std::string script;
+  const auto digit = [](char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; };
+  for (size_t i = sizeof("javascript:") - 1; i < href.size(); ++i) {
+    const int high = href[i] == '%' && i + 2 < href.size() ? digit(href[i + 1]) : -1, low = high < 0 ? -1 : digit(href[i + 2]);
+    if (low < 0) script.push_back(href[i]);
+    else { script.push_back(char(high << 4 | low)); i += 2; }
+  }
+  JS::RootedString code(cx, JS_NewStringCopyUTF8N(cx, JS::UTF8Chars(script.data(), script.size())));
+  JS::RootedValue element(cx);
+  if (!code || !s.Wrap(key, &element)) return false;
+  JS::RootedObject link(cx, &element.toObject());
+  bool allowed = true;
+  if (s.cspHandler && !s.cspHandler(s.cspContext, link, code, &allowed)) return false;
+  if (!allowed) return true;
+  JS::RootedFunction fn(cx, js::NewFunctionWithReserved(cx, RunLinkScript, 0, 0, "Link script task"));
+  if (!fn) return false;
+  JS::RootedObject task(cx, JS_GetFunctionObject(fn));
+  js::SetFunctionNativeReserved(task, 0, JS::PrivateValue(&s));
+  js::SetFunctionNativeReserved(task, 1, JS::StringValue(code));
+  return s.environment.PostTask(task);
+}
+// Follows `key`'s hyperlink. A mail address and anything else that is no page
+// leaves the document where it is, and so does a download a script starts; the
+// host's click on one opens it.
+bool FollowHyperlink(State& s, NodeKey key, bool user) {
+  DomString raw, attribute;
+  if (!Has(s, key, u"href", &raw) || (!user && Has(s, key, u"download")) || !s.hyperlink || !Same(OwnerDocument(s, key), s.main)) return true;
+  JSContext* cx = s.cx;
+  JSAutoRealm realm(cx, s.page);
+  JS::RootedValue document(cx), reference(cx), source(cx);
+  std::string base, text, href, target, policy;
+  const auto read = [&](JS::HandleValue value, std::string* out) {
+    JS::RootedString string(cx, value.toString());
+    return ToUTF8(cx, string, out);
+  };
+  if (!s.environment.URL(&document) || !s.sourceRealm->ReadBaseReference(&reference) || !read(document, &base)) return false;
+  if (reference.isString()) {
+    if (!read(reference, &text)) return false;
+    if (ReadHyperlink(text, base, HyperlinkField::Href, &href).code == ErrorCode::None && !href.empty()) base = href;
+  }
+  if (!Value(cx, DomStringView(raw), &source) || !read(source, &text)) return false;
+  if (ReadHyperlink(text, base, HyperlinkField::Href, &href).code != ErrorCode::None) return true;
+  if (href.rfind("javascript:", 0) == 0) return QueueLinkScript(s, key, href);
+  if (href.rfind("http://", 0) != 0 && href.rfind("https://", 0) != 0) return true;
+  if (Has(s, key, u"target", &attribute) && (!Value(cx, DomStringView(attribute), &source) || !read(source, &target))) return false;
+  if (Has(s, key, u"referrerpolicy", &attribute)) for (char16_t c : Lower(attribute)) policy.push_back(c < 128 ? char(c) : '?');
+  if (Has(s, key, u"rel", &attribute)) {
+    const DomString rel = u" " + Lower(attribute) + u" ";
+    if (rel.find(u" noreferrer ") != DomString::npos) policy = "no-referrer";
+  }
+  return s.hyperlink(s.hyperlinkContext, href, target, policy, user);
 }
 }  // namespace
 
@@ -147,7 +210,7 @@ bool ElementPath(JSContext* cx, JS::HandleObject target, JS::MutableHandleObject
   return true;
 }
 // The click's activation behavior: the first inclusive ancestor with one.
-bool Activate(JSContext* cx, JS::HandleObject target) {
+bool Activate(JSContext* cx, JS::HandleObject target, bool ancestors, bool user) {
   Wrapper* entry = Element(cx, target);
   if (!entry) return false;
   State& s = *entry->owner;
@@ -155,13 +218,14 @@ bool Activate(JSContext* cx, JS::HandleObject target) {
     NodeSnapshot node;
     if (!s.Check(s.model.Inspect(key, &node))) return false;
     const DomString tag = Tag(node);
-    if ((tag == u"a" || tag == u"area") && Has(s, key, u"href")) return FollowHyperlink(s, key);
+    if ((tag == u"a" || tag == u"area") && Has(s, key, u"href")) return FollowHyperlink(s, key, user);
     if (tag == u"button" || tag == u"input") {
       JS::RootedValue value(cx);
       if (!s.Wrap(key, &value)) return false;
       Wrapper* control = s.Find(&value.toObject());
       return !control || ActivateFormControl(*control);
     }
+    if (!ancestors) return true;
     key = node.parent_element;
   }
   return true;

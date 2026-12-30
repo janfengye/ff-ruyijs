@@ -134,11 +134,46 @@ bool StringListMethod(JSContext* cx, unsigned argc, JS::Value* vp) {
   return Error(cx, "DOMStringList member is not installed");
 }
 
+namespace {
+// The ancestor origins `state`'s document may see, nearest first. An iframe
+// whose referrerpolicy keeps the embedder out of the Referer header hides its
+// origin here too: it becomes "null", and so do the entries right above it with
+// the same origin (Firefox CanonicalBrowsingContext::CreateRedactedAncestorOriginsList).
+bool ReadAncestorOrigins(State& state, std::vector<std::string>* out) {
+  JSContext* cx = state.cx;
+  if (!state.shared) return true;
+  JS::RootedObject parentWindow(cx, state.parentWindow), prototype(cx);
+  // WindowGlobalOwner failing has already thrown; the walk cannot report a partial list.
+  State* parent = WindowGlobalOwner(cx, parentWindow, &prototype);
+  if (!parent) return false;
+  if (parent == &state) return true;
+  OriginValue embedder, own;
+  std::vector<std::string> above;
+  {
+    JSAutoRealm realm(cx, parent->page);
+    if (!parent->Baseline() || !parent->ReadOriginValue(&embedder) || !ReadAncestorOrigins(*parent, &above)) return false;
+  }
+  const std::string& policy = state.containerReferrerPolicy;
+  bool masked = policy == "no-referrer";
+  if (policy == "same-origin") {
+    if (!state.ReadOriginValue(&own)) return false;
+    masked = own.kind == domain::browser_environment::OriginKind::Opaque || own.text() != embedder.text();
+  }
+  const std::string origin(embedder.text());
+  out->push_back(masked ? "null" : origin);
+  for (const auto& entry : above) {
+    masked = masked && entry != "null" && entry == origin;
+    out->push_back(masked ? "null" : entry);
+  }
+  return true;
+}
+}  // namespace
+
 // Location.ancestorOrigins: the ancestor browsing contexts' origins, nearest
-// first (HTML #concept-location-ancestor-origins-list). Walks the parentWindow
-// chain up to the top-level document and caches one DOMStringList per active
-// document; an inactive/detached browsing context returns a cached empty list,
-// matching Firefox's Location::GetAncestorOrigins / Document::AncestorOrigins.
+// first (HTML #concept-location-ancestor-origins-list), cached as one
+// DOMStringList per active document; an inactive/detached browsing context
+// returns a cached empty list, matching Firefox's Location::GetAncestorOrigins /
+// Document::AncestorOrigins.
 bool AncestorOriginsGetter(JSContext* cx, unsigned argc, JS::Value* vp) {
   JS::CallArgs args = JS::CallArgsFromVp(argc, vp);
   auto* state = static_cast<State*>(
@@ -161,21 +196,7 @@ bool AncestorOriginsGetter(JSContext* cx, unsigned argc, JS::Value* vp) {
           JSAutoRealm topRealm(cx, state->shared->page);
           if (!state->shared->Baseline()) return false;
         }
-        for (State* cur = state; cur->shared; ) {
-          JS::RootedObject parentWindow(cx, cur->parentWindow);
-          JS::RootedObject prototype(cx);
-          State* parent = WindowGlobalOwner(cx, parentWindow, &prototype);
-          // WindowGlobalOwner failing has already thrown; the walk cannot report a partial list.
-          if (!parent) return false;
-          if (parent == cur) break;
-          OriginValue origin;
-          {
-            JSAutoRealm parentRealm(cx, parent->page);
-            if (!parent->Baseline() || !parent->ReadOriginValue(&origin)) return false;
-          }
-          origins.emplace_back(origin.text());
-          cur = parent;
-        }
+        if (!ReadAncestorOrigins(*state, &origins)) return false;
       }
       JSObject* list = NewStringList(*state, origins);
       if (!list) return false;

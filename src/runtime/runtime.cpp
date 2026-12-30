@@ -380,8 +380,9 @@ bool RunSession(JSContext* cx, const SessionOptions& session, js::cli::OptionPar
       frames.SetRetirePort(nullptr, nullptr);
     }
   } frameLoadPorts{*frames};
-  frames->SetLoadPort([](void* context, BrowsingContext& target, const std::string& url) {
-    return static_cast<PageLoad*>(context)->QueueFrameLoad(target, url);
+  frames->SetLoadPort([](void* context, BrowsingContext& target, const std::string& url,
+                         const FrameNavigation& navigation) {
+    return static_cast<PageLoad*>(context)->QueueFrameLoad(target, url, navigation);
   }, &pageLoad);
   frames->SetLoadHtmlPort([](void* context, BrowsingContext& target, const std::string& html) {
     return static_cast<PageLoad*>(context)->LoadFrameHtml(target, html);

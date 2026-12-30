@@ -22,6 +22,7 @@
 #                              ci/worker_blob_message_check.py,
 #                              ci/dom_id_index_check.py, ci/dom_tag_ns_check.py,
 #                              ci/ancestor_origins_check.py, ci/clone_attribute_names_check.py,
+#                              ci/frame_referrer_policy_check.py, ci/page_requests_check.py,
 #                              ci/webcrypto_check.py, ci/tls_user_agent_check.py,
 #                              and ci/dom_id_fastpath_check.py
 set -euo pipefail
@@ -134,6 +135,8 @@ case "$step" in
     "${clean[@]}" "$venv/bin/python" "$root/ci/mouse_event_coordinates_check.py"
     "${clean[@]}" "$venv/bin/python" "$root/ci/engine_gc_image_oom_check.py"
     "${clean[@]}" "$venv/bin/python" "$root/ci/ancestor_origins_check.py"
+    "${clean[@]}" "$venv/bin/python" "$root/ci/frame_referrer_policy_check.py"
+    "${clean[@]}" "$venv/bin/python" "$root/ci/page_requests_check.py"
     "${clean[@]}" "$venv/bin/python" "$root/ci/clone_attribute_names_check.py"
     "${clean[@]}" "$venv/bin/python" "$root/ci/webcrypto_check.py"
     "${clean[@]}" "$venv/bin/python" "$root/ci/tls_user_agent_check.py"

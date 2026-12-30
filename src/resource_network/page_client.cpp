@@ -59,7 +59,8 @@ bool FetchAction(JSContext* cx, unsigned argc, JS::Value* vp) {
   if(!JS_GetElement(cx,info,9,&value)||!Convert(cx,value,&options.source))return false;
   if(!JS_GetElement(cx,info,11,&value)||!Convert(cx,value,&options.referrer)||
      !JS_GetElement(cx,info,12,&value)||!Convert(cx,value,&options.referrerPolicy)||
-     !JS_GetElement(cx,info,13,&value)||!Convert(cx,value,&options.mode))return false;
+     !JS_GetElement(cx,info,13,&value)||!Convert(cx,value,&options.mode)||
+     !JS_GetElement(cx,info,14,&value)||!Convert(cx,value,&options.priority))return false;
   HttpResult http;
   if (!PerformHttp(state.resources, method, url, headers, body.bytes, &http, redirect,options))
     return RejectWithTypeError(cx, result, http.error.empty() ? "fetch failed" : http.error.c_str());
@@ -134,7 +135,7 @@ bool Fetch(JSContext* cx, unsigned argc, JS::Value* vp) {
   JS::RootedObject action(cx, NativeFunction(state, FetchAction, "fetch action", 0));
   JS::RootedObject promise(cx, JS::NewPromiseObject(cx, nullptr));
   JS::RootedObject trigger(cx, JS::NewPromiseObject(cx, nullptr));
-  JS::RootedObject info(cx, JS::NewArrayObject(cx, 14));
+  JS::RootedObject info(cx, JS::NewArrayObject(cx, 15));
   JS::RootedObject list(cx, JS::NewArrayObject(cx, draft.headers.size()));
   if (!action || !promise || !trigger || !info || !list) return false;
   for (size_t index = 0; index < draft.headers.size(); ++index) {
@@ -169,8 +170,9 @@ bool Fetch(JSContext* cx, unsigned argc, JS::Value* vp) {
   if(!state.resources.ReadHttpContext(&context))return false;
   JS::RootedValue source_value(cx);
   if(!Value(cx,context.source,&source_value))return false;
-  JS::RootedValue referrer(cx),policy(cx),mode(cx);
-  if(!Value(cx,draft.referrer,&referrer)||!Value(cx,draft.referrer_policy,&policy)||!Value(cx,draft.mode,&mode))return false;
+  JS::RootedValue referrer(cx),policy(cx),mode(cx),priority(cx);
+  if(!Value(cx,draft.referrer,&referrer)||!Value(cx,draft.referrer_policy,&policy)||!Value(cx,draft.mode,&mode)||
+     !Value(cx,draft.priority,&priority))return false;
   JS::RootedValue credentials(cx,JS::Int32Value(int(draft.credentials=="omit"?Credentials::Omit:
       draft.credentials=="include"?Credentials::Include:Credentials::SameOrigin)));
   if (!JS_SetElement(cx, info, 0, promise_value) || !JS_SetElement(cx, info, 1, method_value) ||
@@ -180,7 +182,7 @@ bool Fetch(JSContext* cx, unsigned argc, JS::Value* vp) {
       !JS_SetElement(cx,info,8,credentials)||!JS_SetElement(cx,info,9,source_value)||
       !JS_SetElement(cx,info,10,draft.mode=="cors")||
       !JS_SetElement(cx,info,11,referrer)||!JS_SetElement(cx,info,12,policy)||
-      !JS_SetElement(cx,info,13,mode))
+      !JS_SetElement(cx,info,13,mode)||!JS_SetElement(cx,info,14,priority))
     return false;
   js::SetFunctionNativeReserved(action, 1, JS::ObjectValue(*info));
   JS::RootedObject handler(cx, action);

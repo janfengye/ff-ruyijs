@@ -1,6 +1,7 @@
 #include "web_crypto/ec.h"
 #include "web_crypto/cng_backend.h"
 #include "web_crypto/crypto_key.h"
+#include "web_crypto/jwk.h"
 #include "runtime/runtime.h"
 #include "js/Array.h"
 #include "js/Conversions.h"
@@ -19,6 +20,11 @@ std::vector<uint8_t> Material(const ec::EcKey& key) {
 }
 const char* CurveForSize(size_t size) { return size == 32 ? "P-256" : size == 48 ? "P-384" : "P-521"; }
 }  // namespace
+// Curve names compare without case.
+std::string UpperCurve(std::string name) {
+  if (!name.empty() && name[0] == 'p') name[0] = 'P';
+  return name;
+}
 JSObject* KeyOps(JSContext* cx, JS::HandleObject key) {
   JS::RootedObject usages(cx, &JS::GetReservedSlot(key, KeyUsages).toObject());
   JS::RootedObject ops(cx, JS::NewArrayObject(cx, 0));
@@ -54,43 +60,36 @@ bool EcImport(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, 
               JS::MutableHandleValue result) {
   std::string format, curveName;
   bool present = false;
-  JS::RootedString text(cx, JS::ToString(cx, args.get(0)));
-  if (!text || !ToUTF8(cx, text, &format) || !StringMember(cx, args.get(2), "namedCurve", &curveName, &present)) return false;
-  if (!present) return CryptoTypeError(cx, "EcKeyImportParams requires namedCurve");
-  const ec::EcCurve* curve = ec::EcCurveNamed(curveName);
-  if (!curve) return SubtleError(cx, subtle, "NotSupportedError");
+  if (!ReadFormat(cx, args.get(0), &format)) return false;
+  const ec::EcCurve* curve = nullptr;
+  if (format == "raw" || format == "jwk") {
+    if (!StringMember(cx, args.get(2), "namedCurve", &curveName, &present)) return false;
+    if (!present) return SubtleError(cx, subtle, "SyntaxError");
+    curve = ec::EcCurveNamed(UpperCurve(curveName));
+    if (!curve) return SubtleError(cx, subtle, "NotSupportedError");
+  } else if (format != "spki" && format != "pkcs8") {
+    return SubtleError(cx, subtle, "NotSupportedError");
+  }
+  KeyData data;
+  if (!ReadKeyData(cx, subtle, args.get(1), &data)) return false;
+  const auto& bytes = data.bytes;
   ec::EcKey key;
   bool ok = false;
   if (format == "jwk") {
-    if (!args.get(1).isObject()) return CryptoTypeError(cx, "importKey jwk requires a JsonWebKey");
-    std::string kty, crv, x, y, d;
-    bool has = false, hasD = false;
-    if (!StringMember(cx, args[1], "kty", &kty, &has) || !StringMember(cx, args[1], "crv", &crv, &has) ||
-        !StringMember(cx, args[1], "x", &x, &has) || !StringMember(cx, args[1], "y", &y, &has) ||
-        !StringMember(cx, args[1], "d", &d, &hasD)) return false;
+    const auto kty = data.jwk.text.find("kty"), crv = data.jwk.text.find("crv");
     key.curve = curve;
-    ok = kty == "EC" && crv == curve->name && FromBase64Url(x, &key.x) && FromBase64Url(y, &key.y) &&
-         key.x.size() == curve->size && key.y.size() == curve->size &&
-         (!hasD || (FromBase64Url(d, &key.d) && key.d.size() == curve->size));
-    JS::RootedObject jwk(cx, &args[1].toObject());
-    JS::RootedValue ext(cx);
-    if (!JS_GetProperty(cx, jwk, "ext", &ext)) return false;
-    if (ok && ext.isBoolean() && !ext.toBoolean() && JS::ToBoolean(args.get(3))) ok = false;
-  } else {
-    std::vector<uint8_t> bytes;
-    if (!RsaBytes(cx, args.get(1), &bytes)) return false;
+    ok = data.is_jwk && kty != data.jwk.text.end() && kty->second == "EC" && crv != data.jwk.text.end() && crv->second == curve->name &&
+         data.jwk.Bytes("x", &key.x) && data.jwk.Bytes("y", &key.y) && key.x.size() == curve->size && key.y.size() == curve->size &&
+         (!data.jwk.Has("d") || (data.jwk.Bytes("d", &key.d) && key.d.size() == curve->size));
+  } else if (format == "spki") {
+    // As Firefox: an spki/pkcs8 key keeps the curve its DER names.
+    ok = ec::DecodeEcSpki(bytes.data(), bytes.size(), &key);
+  } else if (format == "pkcs8") {
     bool missingPublic = false;
-    if (format == "spki") {
-      // As Firefox: an spki/pkcs8 key keeps the curve its DER names.
-      ok = ec::DecodeEcSpki(bytes.data(), bytes.size(), &key);
-    } else if (format == "pkcs8") {
-      ok = ec::DecodeEcPkcs8(bytes.data(), bytes.size(), &key, &missingPublic);
-      if (missingPublic) return SubtleError(cx, subtle, "NotSupportedError");
-    } else if (format == "raw") {
-      ok = ec::DecodeEcPoint(bytes.data(), bytes.size(), *curve, &key);
-    } else {
-      return SubtleError(cx, subtle, "NotSupportedError");
-    }
+    ok = ec::DecodeEcPkcs8(bytes.data(), bytes.size(), &key, &missingPublic);
+    if (missingPublic) return SubtleError(cx, subtle, "NotSupportedError");
+  } else {
+    ok = ec::DecodeEcPoint(bytes.data(), bytes.size(), *curve, &key);
   }
   if (!ok || !EcValidate(key, ecdh)) return SubtleError(cx, subtle, "DataError");
   const bool priv = !key.d.empty();
@@ -104,6 +103,11 @@ bool EcImport(JSContext* cx, JS::HandleObject subtle, const JS::CallArgs& args, 
     return false;
   }
   if (priv && !count) return SubtleError(cx, subtle, "SyntaxError");
+  if (data.is_jwk) {
+    const std::string alg = key.curve->size == 32 ? "ES256" : key.curve->size == 48 ? "ES384" : "ES512";
+    if (!JwkCompatible(cx, data.jwk, ecdh ? nullptr : alg.c_str(), JS::ToBoolean(args.get(3)), usages, &ok)) return false;
+    if (!ok) return SubtleError(cx, subtle, "DataError");
+  }
   JS::RootedObject imported(cx, NewEcKey(cx, subtle, ecdh, JS::ToBoolean(args.get(3)), key, usages));
   if (!imported) return false;
   result.setObject(*imported);

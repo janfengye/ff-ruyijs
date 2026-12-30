@@ -1,0 +1,323 @@
+{
+"MutationObserver records of nodes moved": "o,-m1,+,,m2 t,-,+m1,t1, / o,-m2,+,,m3 o,-m3,+,, t,-,+m2,m3,,t1 / t,-m1,+,t1, t,-,+m1,t1, / t,-t1,+,m3,m1 t,-,+t1,m3,m1 / t,-m2,+,,m3 t,-t1,+m2,m3,m1 / t,-m3,+,,m2 o,-,+m3,, /",
+"about:blank iframe moved": "1 1 undefined",
+"click area": "1 /area /links",
+"click dispatched": "1 /nr none",
+"click dispatched as a plain event": "0 /links /top",
+"click dispatched inside, not bubbling": "0 /links /top",
+"click dispatched mousedown": "0 /links /top",
+"click dispatched on a submit button": "1 /sub?q=1 /links",
+"click dispatched with ctrl": "0 /links /top",
+"click dispatched, middle button": "0 /links /top",
+"click download": "0 /links /top",
+"click empty href": "1 /dir/ /links",
+"click for a frame that is not there": "0 /links /top",
+"click for a named frame": "/named /top",
+"click for the parent frame": "/rp",
+"click fragment": "0 /links#x /top",
+"click href that is no address": "0 /links /top",
+"click inside a disabled button": "0 /links /top",
+"click inside a submit button": "1 /sub?q=1 /links",
+"click javascript": "0 /links /top",
+"click javascript:void(0)": "0 /links /top",
+"click mailto": "0 /links /top",
+"click on a new link outside the document": "1 /new /links",
+"click prevented": "0 /links /top",
+"click referrerpolicy": "1 /rp /",
+"click rel=noreferrer": "1 /nr none",
+"click relative to base": "1 /dir/rel /links",
+"click that changes href": "1 /changed none",
+"click that removes the link": "1 /nr none",
+"iframe inserted before itself": "1 undefined",
+"iframe left alone while a sibling moves": "0 number",
+"iframe moved": "1 undefined",
+"iframe moved with its parent": "1 undefined",
+"iframe removed and put back": "1 undefined",
+"image by DOMParser": "nothing",
+"image by a contextual fragment": "load",
+"image by innerHTML": "load",
+"image by innerHTML of a detached element": "load",
+"image by innerHTML with an empty src": "error",
+"image by innerHTML without src": "nothing",
+"image by insertAdjacentHTML": "load",
+"image by outerHTML": "load",
+"image by template contents": "nothing",
+"request: fetch auto cors": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "empty",
+"sec-fetch-mode": "cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=4"
+},
+"request: fetch auto no-cors": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "empty",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=4"
+},
+"request: fetch high cors": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "empty",
+"sec-fetch-mode": "cors",
+"sec-fetch-site": "same-origin"
+},
+"request: fetch high no-cors": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "empty",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin"
+},
+"request: fetch in a worker": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "empty",
+"sec-fetch-mode": "cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=5"
+},
+"request: fetch low cors": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "empty",
+"sec-fetch-mode": "cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=5"
+},
+"request: fetch low no-cors": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "empty",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=5"
+},
+"request: image A ": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"referer": "A+path",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=5, i"
+},
+"request: image A NO-REFERRER": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=5, i"
+},
+"request: image A bogus": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"referer": "A+path",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=5, i"
+},
+"request: image A no-referrer": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=5, i"
+},
+"request: image A null": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"referer": "A+path",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=5, i"
+},
+"request: image A origin": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"referer": "A",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=5, i"
+},
+"request: image A same-origin": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"referer": "A+path",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=5, i"
+},
+"request: image A unsafe-url": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"referer": "A+path",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=5, i"
+},
+"request: image B ": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"referer": "A",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "cross-site",
+"priority": "u=5, i"
+},
+"request: image B NO-REFERRER": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "cross-site",
+"priority": "u=5, i"
+},
+"request: image B bogus": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"referer": "A",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "cross-site",
+"priority": "u=5, i"
+},
+"request: image B no-referrer": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "cross-site",
+"priority": "u=5, i"
+},
+"request: image B null": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"referer": "A",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "cross-site",
+"priority": "u=5, i"
+},
+"request: image B origin": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"referer": "A",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "cross-site",
+"priority": "u=5, i"
+},
+"request: image B same-origin": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "cross-site",
+"priority": "u=5, i"
+},
+"request: image B unsafe-url": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"referer": "A",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "cross-site",
+"priority": "u=5, i"
+},
+"request: image priority auto": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"referer": "A+path",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=5, i"
+},
+"request: image priority high": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"referer": "A+path",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "i"
+},
+"request: image priority low": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"referer": "A+path",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=6, i"
+},
+"request: image, policy set after src": {
+"accept": "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5",
+"sec-fetch-dest": "image",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=5, i"
+},
+"request: importScripts": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "script",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=4"
+},
+"request: own header": {
+"accept": "*/*",
+"referer": "A+path",
+"priority": "u=7",
+"sec-fetch-dest": "empty",
+"sec-fetch-mode": "cors",
+"sec-fetch-site": "same-origin"
+},
+"request: request high": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "empty",
+"sec-fetch-mode": "cors",
+"sec-fetch-site": "same-origin"
+},
+"request: request high, cloned": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "empty",
+"sec-fetch-mode": "cors",
+"sec-fetch-site": "same-origin"
+},
+"request: request high, init low": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "empty",
+"sec-fetch-mode": "cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=5"
+},
+"request: script priority auto": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "script",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin"
+},
+"request: script priority high": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "script",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=2"
+},
+"request: script priority low": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "script",
+"sec-fetch-mode": "no-cors",
+"sec-fetch-site": "same-origin",
+"priority": "u=4"
+},
+"request: worker": {
+"accept": "*/*",
+"referer": "A+path",
+"sec-fetch-dest": "worker",
+"sec-fetch-mode": "same-origin",
+"sec-fetch-site": "same-origin",
+"priority": "u=4"
+},
+"script": "1,é"
+}

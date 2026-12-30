@@ -26,7 +26,24 @@ struct RequestDefaults {
   bool urgent=false;
   // A navigation the user activated: Sec-Fetch-User "?1" (Fetch Metadata).
   bool userActivated=false;
+  // HttpOptions priority and destination.
+  std::string priority,destination;
 };
+// Firefox's Priority field by destination and requested priority (measured on
+// Firefox 160): a default urgency of 3 is left out.
+inline std::string RequestPriority(const RequestDefaults& d) {
+  const bool high=d.priority=="high",low=d.priority=="low";
+  if(d.navigation)return "u=0, i";
+  if(!d.destination.empty())return "u=4";
+  if(d.initiator=="beacon")return "u=6";
+  if(d.initiator=="link")return "u=2";
+  if(d.initiator=="img")return high?"i":low?"u=6, i":"u=5, i";
+  if(d.initiator=="iframe")return "u=4";
+  if(d.initiator=="fetch")return high?"":low?"u=5":"u=4";
+  if(d.initiator=="script")return high?"u=2":low?"u=4":"";
+  if(d.initiator=="xmlhttprequest"&&d.urgent)return "u=0";
+  return {};
+}
 inline void DefaultHeader(RequestHeaders& headers,const std::string& name,const std::string& value) {
   if(value.empty())return;
   for(const auto& h:headers)if(lower_header_name(h.first)==lower_header_name(name))return;
@@ -103,21 +120,15 @@ inline void AddRequestDefaults(const RequestDefaults& d,RequestHeaders& headers)
   else if(d.initiator=="link") {destination="style";mode=d.cors?"cors":"no-cors";accept="text/css,*/*;q=0.1";}
   else if(d.initiator=="img") {
     destination="image";mode=d.cors?"cors":"no-cors";
-    accept="image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5";
+    accept="image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5";
   } else if(d.initiator=="beacon")mode=d.cors?"cors":"no-cors";
+  else if(!d.destination.empty()) {destination=d.destination;mode=destination=="script"?"no-cors":"same-origin";}
   DefaultHeader(headers,"Accept",accept);
   // These fields are part of Firefox's wire profile.  HTTP/2 and HTTP/3
   // remove connection-specific fields at their protocol boundary.
   DefaultHeader(headers,"Accept-Encoding","gzip, deflate, br, zstd");
   DefaultHeader(headers,"Connection","keep-alive");
-  std::string priority;
-  if (d.navigation) priority="u=0, i";
-  else if (d.initiator=="beacon") priority="u=6";
-  else if (d.initiator=="link") priority="u=2";
-  else if (d.initiator=="img") priority="u=4, i";
-  else if (d.initiator=="iframe"||d.initiator=="fetch") priority="u=4";
-  else if (d.initiator=="xmlhttprequest"&&d.urgent) priority="u=0";
-  DefaultHeader(headers,"Priority",priority);
+  DefaultHeader(headers,"Priority",RequestPriority(d));
   DefaultHeader(headers,"Referer",DefaultReferrer(d));
   CookieURL url(d.target);
   // Firefox emits Fetch Metadata only to potentially trustworthy origins.

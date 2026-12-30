@@ -160,6 +160,7 @@ bool PageLoad::Source(Owners& owners, JS::HandleObject script, const std::string
   if (is_module || !TakePreload(PreloadKey(owners.resources, url), &http, &preload_failed)) {
     if (preload_failed) return failed();
     resource_network::HttpOptions options;options.initiator="script";
+    if (!ScriptPriority(cx, owners.document, script, &options.priority)) return false;
     if (!resource_network::PerformHttp(owners.resources, "GET", url, {}, "", &http,
                                        resource_network::RedirectMode::Follow, options) ||
         http.status < 200 || http.status > 299)

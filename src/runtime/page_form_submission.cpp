@@ -114,7 +114,12 @@ bool PageLoad::DeliverForm(JSContext* cx, unsigned argc, JS::Value* vp) {
   if (!encoded || !Read(cx, task, URL, &url) || !Read(cx, task, Method, &method) ||
       !Read(cx, task, ContentType, &type)) return false;
   body.assign(encoded.get(), JS_GetStringLength(bytes));
-  if (frame) return loader.LoadFrame(*target, url, method, body, type);
+  if (frame) {
+    if (!loader.frames_.Live(*target)) return true;  // removed since the submission
+    FrameNavigation navigation;
+    return loader.frames_.StartNavigation(*target, nullptr, false, &navigation) &&
+           loader.LoadFrame(*target, url, navigation, method, body, type);
+  }
   // The planned navigation starts here, so this is where Firefox fires
   // beforeunload at the submitting document.
   return loader.BeforeUnload() && !loader.Started(uint64_t(JS::GetReservedSlot(task, Ticket).toNumber())) ?

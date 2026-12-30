@@ -115,7 +115,7 @@ def _prefer_bundled_crt(shell):
         pass
 
 
-TLS_VERSIONS = tuple(str(v) for v in range(100, 161))
+TLS_VERSIONS = tuple(str(v) for v in range(100, 163))
 
 
 def resolve_shell(shell):
@@ -242,9 +242,12 @@ class Context(EnvironmentControl, SchedulingControl, RandomControl, ResourceCont
     optional percent-encoded ``user:pass@``. None or an empty string uses direct
     connections. It does not
     alter the host environment or other contexts.
-    ``tls`` selects the Firefox release (100-160, e.g. ``"120"`` or ``120``)
+    ``tls`` selects the Firefox release (100-162, e.g. ``"120"`` or ``120``)
     whose TLS ClientHello, HTTP/2 settings and HTTP/3 priorities this context's
     Necko transport sends. None keeps Firefox 160 (or NECKO_FIREFOX if set).
+    161 and 162 set the same values as 160, as those releases do; the HTTP/3
+    PRIORITY_UPDATE frame and the ``fetch()`` Priority header new in Firefox 162
+    are not reproduced.
     It changes the network fingerprint only. ``match_tls_ua=True`` also gives
     ``navigator.userAgent`` and the User-Agent request header that release's
     numbers; a user agent in ``environment`` or set later with

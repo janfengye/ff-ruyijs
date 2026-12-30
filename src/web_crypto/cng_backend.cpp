@@ -1,5 +1,6 @@
 #ifndef _WIN32
 #include "web_crypto/cng_backend.h"
+#include "domain/crypto/aes_modes.h"
 #include <CommonCrypto/CommonCryptor.h>
 #include <CommonCrypto/CommonHMAC.h>
 #include <CommonCrypto/CommonKeyDerivation.h>
@@ -90,10 +91,25 @@ SecKeyAlgorithm DigestAlgorithm(HashAlgorithm hash) {
 
 bool AesCbc(const Bytes& key, const Bytes& iv, const Bytes& input, bool encrypt, Bytes* out) {
   if (!AesKey(key) || iv.size() != 16) return false;
-  out->assign(input.size() + 16, 0);
   size_t moved = 0;
+  if (!encrypt) {
+    // CommonCrypto does not report a wrong padding: decrypt without it and check it here.
+    Bytes text(input.size(), 0);
+    if (input.empty() || input.size() % 16 ||
+        CCCrypt(kCCDecrypt, kCCAlgorithmAES, 0, key.data(), key.size(), iv.data(), input.data(), input.size(),
+                text.data(), text.size(), &moved) != kCCSuccess || moved != text.size()) return false;
+    const size_t padding = text.back();
+    if (!padding || padding > 16) return false;
+    uint8_t difference = 0;
+    for (size_t i = 1; i <= padding; ++i) difference |= uint8_t(text[text.size() - i] ^ padding);
+    if (difference) return false;
+    text.resize(text.size() - padding);
+    *out = std::move(text);
+    return true;
+  }
+  out->assign(input.size() + 16, 0);
   const uint8_t empty = 0;
-  CCCryptorStatus status = CCCrypt(encrypt ? kCCEncrypt : kCCDecrypt, kCCAlgorithmAES, kCCOptionPKCS7Padding,
+  CCCryptorStatus status = CCCrypt(kCCEncrypt, kCCAlgorithmAES, kCCOptionPKCS7Padding,
       key.data(), key.size(), iv.data(), input.empty() ? &empty : input.data(), input.size(),
       out->data(), out->size(), &moved);
   if (status != kCCSuccess) return false;
@@ -103,7 +119,8 @@ bool AesCbc(const Bytes& key, const Bytes& iv, const Bytes& input, bool encrypt,
 
 bool AesGcm(const Bytes& key, const Bytes& iv, const Bytes& aad, size_t tagBytes,
             const Bytes& input, bool encrypt, Bytes* out) {
-  if (!AesKey(key) || iv.size() != 12 || tagBytes < 4 || tagBytes > 16) return false;
+  if (iv.size() != 12) return domain::crypto::AesGcmAnyIv(AesBlocks(key, true), iv, aad, tagBytes, input, encrypt, out);
+  if (!AesKey(key) || tagBytes < 4 || tagBytes > 16) return false;
   if (!encrypt && input.size() < tagBytes) return false;
   const size_t body = encrypt ? input.size() : input.size() - tagBytes;
   Bytes tag = encrypt ? Bytes(tagBytes, 0) : Bytes(input.begin() + ptrdiff_t(body), input.end());
@@ -122,6 +139,19 @@ bool AesGcm(const Bytes& key, const Bytes& iv, const Bytes& aad, size_t tagBytes
   if (encrypt) result.insert(result.end(), tag.begin(), tag.end());
   *out = std::move(result);
   return true;
+}
+
+AesBlocks::AesBlocks(const Bytes& key, bool encrypt) : encrypt_(encrypt) {
+  CCCryptorRef handle = nullptr;
+  if (AesKey(key) && CCCryptorCreate(encrypt ? kCCEncrypt : kCCDecrypt, kCCAlgorithmAES, kCCOptionECBMode, key.data(), key.size(),
+                                     nullptr, &handle) == kCCSuccess) key_ = handle;
+}
+AesBlocks::~AesBlocks() {
+  if (key_) CCCryptorRelease(static_cast<CCCryptorRef>(key_));
+}
+bool AesBlocks::operator()(const uint8_t* in, uint8_t* out, size_t size) const {
+  size_t done = 0;
+  return key_ && CCCryptorUpdate(static_cast<CCCryptorRef>(key_), in, size, out, size, &done) == kCCSuccess && done == size;
 }
 
 bool Hmac(HashAlgorithm hash, const Bytes& key, const Bytes& data, Bytes* out) {
@@ -291,6 +321,7 @@ bool EcdhSecret(const ec::EcKey& privateKey, const ec::EcKey& publicKey, Bytes* 
 
 #else
 #include "web_crypto/cng_backend.h"
+#include "domain/crypto/aes_modes.h"
 #include <windows.h>
 #include <bcrypt.h>
 #include <algorithm>
@@ -367,7 +398,8 @@ bool AesGcm(const Bytes& key, const Bytes& iv, const Bytes& aad, size_t tagBytes
             const Bytes& input, bool encrypt, Bytes* out) {
   Provider provider(BCRYPT_AES_ALGORITHM); Key handle;
   // CNG's GCM takes a 96-bit nonce only.
-  if (iv.size() != 12 || tagBytes < 4 || tagBytes > 16 || !Fits(input.size()) || !Fits(aad.size()) ||
+  if (iv.size() != 12) return domain::crypto::AesGcmAnyIv(AesBlocks(key, true), iv, aad, tagBytes, input, encrypt, out);
+  if (tagBytes < 4 || tagBytes > 16 || !Fits(input.size()) || !Fits(aad.size()) ||
       !Symmetric(BCRYPT_CHAIN_MODE_GCM, key, &provider, &handle)) return false;
   if (!encrypt && input.size() < tagBytes) return false;
   const size_t body = encrypt ? input.size() : input.size() - tagBytes;
@@ -386,6 +418,26 @@ bool AesGcm(const Bytes& key, const Bytes& iv, const Bytes& aad, size_t tagBytes
   if (encrypt) result.insert(result.end(), tag.begin(), tag.end());
   *out = std::move(result);
   return true;
+}
+
+AesBlocks::AesBlocks(const Bytes& key, bool encrypt) : encrypt_(encrypt) {
+  BCRYPT_ALG_HANDLE provider = nullptr;
+  BCRYPT_KEY_HANDLE handle = nullptr;
+  if (key.size() != 16 && key.size() != 24 && key.size() != 32) return;
+  if (BCryptOpenAlgorithmProvider(&provider, BCRYPT_AES_ALGORITHM, nullptr, 0) < 0) return;
+  provider_ = provider;
+  wchar_t mode[] = BCRYPT_CHAIN_MODE_ECB;
+  if (BCryptSetProperty(provider, BCRYPT_CHAINING_MODE, reinterpret_cast<PUCHAR>(mode), sizeof(mode), 0) >= 0 &&
+      BCryptGenerateSymmetricKey(provider, &handle, nullptr, 0, const_cast<PUCHAR>(key.data()), ULONG(key.size()), 0) >= 0) key_ = handle;
+}
+AesBlocks::~AesBlocks() {
+  if (key_) BCryptDestroyKey(key_);
+  if (provider_) BCryptCloseAlgorithmProvider(provider_, 0);
+}
+bool AesBlocks::operator()(const uint8_t* in, uint8_t* out, size_t size) const {
+  ULONG done = 0;
+  return key_ && Fits(size) && (encrypt_ ? BCryptEncrypt : BCryptDecrypt)(key_, const_cast<PUCHAR>(in), ULONG(size), nullptr,
+      nullptr, 0, out, ULONG(size), &done, 0) >= 0 && done == size;
 }
 
 bool Hmac(HashAlgorithm hash, const Bytes& key, const Bytes& data, Bytes* out) {

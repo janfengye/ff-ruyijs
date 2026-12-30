@@ -104,10 +104,11 @@ void Loaded(const std::string& url, bool ok, const resource_network::HttpResult&
 // The fetch runs through the Context's asynchronous owner; `done` runs at a
 // later task boundary on this thread with the HTTP success decision and size.
 void LoadImage(void* context, const std::string& url, const std::string& referer,
+               const std::string& policy, const std::string& priority,
                document_model::ImageLoadDone done, void* request) {
   auto& http = *static_cast<resource_network::AsyncHttp*>(context);
   resource_network::HttpOptions options;options.initiator="img";
-  options.source=referer;
+  options.source=referer;options.referrerPolicy=policy;options.priority=priority;
   http.Start("GET", url, {}, "", resource_network::RedirectMode::Follow, options,
              [url, done, request](bool ok, resource_network::HttpResult&& result) {
     document_model::ImageLoadOutcome outcome;

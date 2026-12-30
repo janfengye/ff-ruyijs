@@ -1,11 +1,10 @@
 """crypto.subtle answers as Firefox does (#59): Ed25519, X25519, PBKDF2, HKDF,
-RSASSA-PKCS1-v1_5, RSA-PSS and RSA-OAEP keys.
+RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAEP, the AES modes, AES-KW, wrapKey and unwrapKey.
 
-ci/webcrypto/*.js run about 800 operations on fixed keys: generateKey, import and
-export in every format, signatures, derivation, and the error of each refusal.
-firefox.json holds the results of Firefox 162; a long one is kept as a hash. Four
-follow the source of Firefox 160 instead, where the releases differ: 160 exports
-PBKDF2 keys and accepts a repeated JsonWebKey.key_ops entry.
+ci/webcrypto/*.js run about 1500 operations on fixed keys: generateKey, import and
+export in every format, encryption, signatures, derivation, key wrapping, and the
+error of each refusal. firefox.json holds the results of Firefox 160; a long one is
+kept as a hash.
 
 One difference is deliberate (REFUSED): Firefox imports the spki or pkcs8 of an
 X25519 key as an Ed25519 key and the reverse. WebCrypto asks for a DataError.

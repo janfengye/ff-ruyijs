@@ -62,7 +62,7 @@ base = f"http://127.0.0.1:{server.server_address[1]}"
 own = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
 with Context(timeout=60) as ctx:
     default = ctx.eval("navigator.userAgent")
-for tls, revision in (("100", 100), ("115", 109), ("120", 120), (159, 159)):
+for tls, revision in (("100", 100), ("115", 109), ("120", 120), (159, 159), ("162", 162)):
     with Context(tls=tls, match_tls_ua=True, timeout=60) as ctx:
         check(f"tls={tls!r}", read(ctx, base), WINDOWS.format(revision, tls))
 with Context(tls="120", timeout=60) as ctx:

@@ -184,7 +184,7 @@ bool PageLoad::Load(Owners& owners, const std::string& url, JS::HandleString htm
 // that committed the attribute. The child's Environment commits the URL into
 // its own Location source (no profile model, no history entry) and the same
 // parse/execute/lifecycle path below produces the document in the child realm.
-bool PageLoad::LoadFrame(BrowsingContext& target, const std::string& url,
+bool PageLoad::LoadFrame(BrowsingContext& target, const std::string& url, const FrameNavigation& navigation,
                          const std::string& method, const std::string& requestBody,
                          const std::string& contentType) {
   if (depth_ >= kMaxNavigationDepth) {
@@ -203,7 +203,10 @@ bool PageLoad::LoadFrame(BrowsingContext& target, const std::string& url,
   resource_network::HeaderPairs headers;
   if (!contentType.empty()) headers.emplace_back("Content-Type", contentType);
   resource_network::HttpOptions options;options.initiator="iframe";
-  options.source=source.source;options.site=source.site;
+  options.source=navigation.source.empty()?source.source:navigation.source;
+  options.site=navigation.source.empty()?source.site:navigation.site;
+  options.referrerPolicy=navigation.referrerPolicy;
+  if(!navigation.referrer)options.referrer.clear();
   // The frame document's own navigation start and response instants, on the
   // Context's clock, as the top-level navigation records them
   // (docs/owners/NAVIGATION_TIMING.md).
@@ -229,6 +232,8 @@ bool PageLoad::LoadFrame(BrowsingContext& target, const std::string& url,
   const auto fragment = url.find('#');
   if (fragment != std::string::npos && committed.find('#') == std::string::npos)
     committed += url.substr(fragment);
+  target.navigation = navigation;
+  owners.environment.SetContainerReferrerPolicy(navigation.containerPolicy);
   if (!owners.environment.SetFrameLocation(committed) ||
       !ConfigureSecureExposure(target) || !IsolateCrossSiteFrame(target, committed) ||
       !owners.environment.CommitAgentCluster(AgentClusterHeader(http))) return false;
@@ -260,6 +265,7 @@ bool PageLoad::LoadFrameHtml(BrowsingContext& target, const std::string& html) {
                 target.resources->Resources(), *target.platform};
   JSAutoRealm realm(owners.cx, owners.page);
   if (!owners.environment.SetFrameLocation("about:srcdoc")) return false;
+  owners.document.SetDocumentReferrer("");
   // The child document's secure-context surface follows its committed URL.
   if (!ConfigureSecureExposure(target)) return false;
   if (!owners.environment.CommitAgentCluster("")) return false;

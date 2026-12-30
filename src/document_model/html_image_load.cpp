@@ -5,6 +5,7 @@
 // delays the load event of the element's node document when that is this
 // realm's main document (nsImageLoadingContent's ImageLoadTask BlockOnload).
 // Retiring the document cancels its fetches and loads no new ones.
+#include "domain/resource_network/referrer.h"
 #include "document_model/state.h"
 #include "document_model/model_hyperlink.h"
 #include "browser_environment/environment.h"
@@ -211,9 +212,19 @@ void ImageSourceChanged(State& state, NodeKey key) {
   if (JS_IsExceptionPending(cx)) { entry->imageComplete = true; return; }
   // An inactive (retired) document loads no image and fires nothing.
   if (!state.imageLoad) { entry->imageComplete = true; return; }
+  const auto keyword = [&](const char16_t* name) {
+    std::optional<DomString> value;
+    std::string text;
+    if (state.model.GetAttribute(key, name, &value).code != ErrorCode::None || !value) return text;
+    for (char16_t c : *value) text.push_back(c >= u'A' && c <= u'Z' ? char(c + 32) : c < 128 ? char(c) : '?');
+    return text;
+  };
+  std::string policy = keyword(u"referrerpolicy"), priority = keyword(u"fetchpriority");
+  if (!domain::resource_network::ReferrerPolicy(policy)) policy.clear();
+  if (priority != "high" && priority != "low") priority.clear();
   auto* request = new ImageRequest(&state, object, entry->imageGeneration, active);
   state.imageRequests.push_back(request);
   if (active) ++state.imageLoadBlockers;
-  state.imageLoad(state.imageLoadContext, href, referer, &ImageLoaded, request);
+  state.imageLoad(state.imageLoadContext, href, referer, policy, priority, &ImageLoaded, request);
 }
 }

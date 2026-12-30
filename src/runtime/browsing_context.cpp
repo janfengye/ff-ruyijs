@@ -18,6 +18,8 @@
 #include "runtime/runtime.h"
 #include "runtime/module_session.h"
 #include "resource_network/page_http.h"
+#include "runtime/http_environment_ports.h"
+#include "domain/resource_network/referrer.h"
 #include "resource_network/abort.h"
 #include "jsapi.h"
 
@@ -137,6 +139,18 @@ bool FrameSource(BrowsingContext& parent, JS::HandleObject element, std::string*
 // The `srcdoc` of a frame element. Unlike `src` it is not a URL: a present
 // attribute wins over `src` even when its value is the empty string (the same
 // precedence Firefox applies), and the markup reaches the parser as-is.
+// The iframe's referrerpolicy, an enumerated attribute: any case, no trimming.
+bool FramePolicy(BrowsingContext& parent, JS::HandleObject element, std::string* policy) {
+  policy->clear();
+  JS::RootedValue source(parent.cx);
+  if (!parent.document->Attribute(element, u"referrerpolicy", &source)) return false;
+  if (!source.isString()) return true;
+  JS::RootedString text(parent.cx, source.toString());
+  if (!ToUTF8(parent.cx, text, policy)) return false;
+  for (char& c : *policy) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+  if (!domain::resource_network::ReferrerPolicy(*policy)) policy->clear();
+  return true;
+}
 bool FrameSrcdoc(BrowsingContext& parent, JS::HandleObject element, std::string* html,
                  bool* present) {
   *present = false;
@@ -262,10 +276,12 @@ BrowsingContext::~BrowsingContext() {
     document->SetStyleDocumentListPort(nullptr, nullptr);
     document->SetAdoptedStylesListPort(nullptr, nullptr);
     document->SetFrameLifecycle(nullptr, nullptr, nullptr, nullptr);
+    document->SetHyperlinkPort(nullptr, nullptr);
   }
   if (!interaction) return;
   interaction->SetPathResolver(nullptr, nullptr, nullptr);
   interaction->SetExceptionReporter(nullptr, nullptr);
+  interaction->SetActivationPort(nullptr);
   interaction->SetReclaimPort(nullptr, nullptr);
   interaction->SetBrandPort(nullptr, nullptr);
   interaction->SetEventClockPort(nullptr, nullptr, nullptr);
@@ -370,6 +386,10 @@ bool BrowsingContext::Finish(Frames& owner) {
     return static_cast<document_model::Realm*>(context)->ThrowException(name, message);
   }, document.get());
   document->SetFrameLifecycle(&Frames::Create, &Frames::Discard, &Frames::Navigate, this);
+  document->SetHyperlinkPort(&Frames::Follow, this);
+  interaction->SetActivationPort([](JSContext* cx, JS::HandleObject target, bool ancestors) {
+    return document_model::Activate(cx, target, ancestors);
+  });
   // The Content Security owner after the Document Model and Interaction it
   // reports through. A frame's initial document inherits its creator's
   // policies (srcdoc/about:blank); PageLoad resets them for a `src` load.
@@ -749,7 +769,7 @@ void Frames::RetireUnder(BrowsingContext& top) {
     if (child->parent == &top) { Retire(&top); return; }
 }
 bool Frames::LoadChild(BrowsingContext& parent, BrowsingContext& child,
-                       const std::string& reference, bool* loaded) {
+                       const std::string& reference, const std::string& policy, bool* loaded) {
   *loaded = false;
   if (reference.empty() || !load_) return true;
   // The reference is resolved against the parent document's URL through the
@@ -763,7 +783,9 @@ bool Frames::LoadChild(BrowsingContext& parent, BrowsingContext& child,
     return true;
   if (url.rfind("http://", 0) != 0 && url.rfind("https://", 0) != 0) return true;
   *loaded = true;
-  if (!load_(loadContext_, child, url)) {
+  FrameNavigation navigation;
+  navigation.containerPolicy = navigation.referrerPolicy = policy;
+  if (!ReadNavigationSource(parent, &navigation) || !load_(loadContext_, child, url, navigation)) {
     // A child document that cannot load does not break the document that
     // inserted the frame; the pending failure is dropped here (Firefox
     // reports it as an `error` event on the element, recorded in D8).
@@ -778,6 +800,28 @@ bool Frames::LoadChildHtml(BrowsingContext& child, const std::string& html) {
     // must not break the document that inserted the frame.
     JS_ClearPendingException(cx_);
   }
+  return true;
+}
+BrowsingContext* Frames::Caller(BrowsingContext& target) {
+  JSObject* global = JS::GetScriptedCallerGlobal(cx_);
+  if (!global) return nullptr;
+  for (const auto& child : children_)
+    if (child->page.get() == global) return child.get();
+  BrowsingContext* top = &target;
+  while (top->parent) top = top->parent;
+  return top->page.get() == global ? top : nullptr;
+}
+bool Frames::StartNavigation(BrowsingContext& target, BrowsingContext* starter, bool reload, FrameNavigation* out) {
+  std::string policy;
+  {
+    JSAutoRealm realm(cx_, target.parent->page);
+    JS::RootedObject element(cx_);
+    if (!target.parent->document->WrapNode(target.frame_element, &element) ||
+        (element && !FramePolicy(*target.parent, element, &policy))) return false;
+  }
+  if (reload && !target.navigation.source.empty()) *out = target.navigation;
+  else if (!ReadNavigationSource(starter ? *starter : target, out)) return false;
+  out->containerPolicy = policy;
   return true;
 }
 bool Frames::CompleteBlank(BrowsingContext& child) {
@@ -854,6 +898,10 @@ bool Frames::Create(void* context, JS::HandleObject element, document_model::Nod
   child->parent = &parent;
   child->frame_element = key;
   if (!child->Begin(&parent, element) || !child->Finish(self)) return false;
+  // The initial about:blank document takes the policy the element was inserted with.
+  std::string policy;
+  if (!FramePolicy(parent, element, &policy)) return false;
+  child->environment->SetContainerReferrerPolicy(policy);
   child->observers->CopyPortsFrom(*parent.observers);
   // The child realm runs its own timers/rAF/microtasks on this Context's one
   // clock and queues, and its own fetch/XHR/Headers/Storage over this Context's
@@ -866,7 +914,7 @@ bool Frames::Create(void* context, JS::HandleObject element, document_model::Nod
   // Child Location writes share the existing asynchronous frame-load path.
   // Keep the live-context identity as the port target: a held Window belonging
   // to a removed frame must not load into a later frame or the top-level page.
-  child->environment->SetNavigatePort([](void* context, const char* url, bool, bool) {
+  child->environment->SetNavigatePort([](void* context, const char* url, bool, bool reload) {
     auto& target = *static_cast<BrowsingContext*>(context);
     Frames& frames = *target.frames;
     if (!frames.Live(target)) return true;
@@ -874,7 +922,10 @@ bool Frames::Create(void* context, JS::HandleObject element, document_model::Nod
       JS_ReportErrorASCII(target.cx, "frame navigation requires the runtime coordinator");
       return false;
     }
-    return frames.load_(frames.loadContext_, target, url ? url : "");
+    FrameNavigation navigation;
+    if (!frames.StartNavigation(target, frames.linkSource_ ? frames.linkSource_ : frames.Caller(target), reload, &navigation)) return false;
+    if (frames.linkSource_) navigation.referrerPolicy = frames.linkPolicy_;
+    return frames.load_(frames.loadContext_, target, url ? url : "", navigation);
   }, child.get());
   child->environment->SetHashChangePort([](void* context, JS::HandleObject window,
                                          const char* oldURL, const char* newURL) {
@@ -901,18 +952,77 @@ bool Frames::Navigate(void* context, JS::HandleObject element, document_model::N
     std::string srcdoc;
     bool inline_document = false;
     if (!FrameSrcdoc(parent, element, &srcdoc, &inline_document)) return false;
-    if (inline_document) return self.LoadChildHtml(target, srcdoc);
+    std::string policy;
+    if (!FramePolicy(parent, element, &policy)) return false;
+    if (inline_document) {
+      target.navigation = {};
+      target.environment->SetContainerReferrerPolicy(policy);
+      return self.LoadChildHtml(target, srcdoc);
+    }
     std::string reference;
     bool loaded = false;
     if (!FrameSource(parent, element, &reference) ||
-        !self.LoadChild(parent, target, reference, &loaded)) return false;
+        !self.LoadChild(parent, target, reference, policy, &loaded)) return false;
     // A first load without a target keeps the about:blank document, which
     // completes during insertion (Firefox fires the element `load` there).
     return loaded || !initial || self.CompleteBlank(target);
   }
   return true;
 }
-void Frames::Discard(void* context, document_model::NodeKey key) {
+namespace {
+std::string ContextName(BrowsingContext& context) {
+  JSAutoRealm realm(context.cx, context.page);
+  JS::RootedObject window(context.cx, context.page);
+  JS::RootedString name(context.cx);
+  std::string text;
+  if (!browser_environment::Environment::BrowsingContextName(context.cx, window, &name) ||
+      (name && !ToUTF8(context.cx, name, &text))) { JS_ClearPendingException(context.cx); text.clear(); }
+  return text;
+}
+}
+BrowsingContext* Frames::Named(BrowsingContext& source, const std::string& target) {
+  std::string name = target;
+  for (char& c : name) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+  BrowsingContext* top = &source;
+  while (top->parent) top = top->parent;
+  if (name.empty() || name == "_self") return &source;
+  if (name == "_parent") return source.parent ? source.parent : &source;
+  if (name == "_top") return top;
+  if (name[0] == '_') return nullptr;
+  if (ContextName(source) == target) return &source;
+  // The link's own frames first, then the whole page in creation order.
+  for (const auto& child : children_)
+    if (DescendsFrom(child.get(), &source) && ContextName(*child) == target) return child.get();
+  if (ContextName(*top) == target) return top;
+  for (const auto& child : children_)
+    if (ContextName(*child) == target) return child.get();
+  return nullptr;
+}
+bool Frames::Follow(void* context, const std::string& url, const std::string& target, const std::string& policy, bool here) {
+  auto& source = *static_cast<BrowsingContext*>(context);
+  Frames& self = *source.frames;
+  if (source.parent && !self.Live(source)) return true;
+  // The serializer hands an address it cannot read back as it was written.
+  domain::browser_environment::UrlValue address;
+  if (!domain::browser_environment::UrlValue::Resolve(url, std::string(), &address) || !address.parsed()) return true;
+  BrowsingContext* destination = self.Named(source, target);
+  if (!destination && !here) return true;
+  if (!destination) destination = &source;
+  struct Guard {
+    Frames& frames;
+    ~Guard() { frames.linkSource_ = nullptr; frames.linkPolicy_.clear(); }
+  } guard{self};
+  self.linkSource_ = &source;
+  self.linkPolicy_ = domain::resource_network::ReferrerPolicy(policy) ? policy : std::string();
+  JSContext* cx = self.cx_;
+  JSAutoRealm realm(cx, destination->page);
+  JS::RootedObject location(cx, destination->environment->location());
+  JS::RootedString text(cx, JS_NewStringCopyUTF8N(cx, JS::UTF8Chars(url.data(), url.size())));
+  if (!location || !text) return !!location;
+  JS::RootedValue href(cx, JS::StringValue(text));
+  return JS_SetProperty(cx, location, "href", href);
+}
+bool Frames::Discard(void* context, document_model::NodeKey key, bool moved) {
   auto& parent = *static_cast<BrowsingContext*>(context);
   Frames& self = *parent.frames;
   BrowsingContext* target = nullptr;
@@ -923,10 +1033,14 @@ void Frames::Discard(void* context, document_model::NodeKey key) {
     JS::RootedObject parentPage(self.cx_, parent.page);
     if (!InvalidatePageFrames(self.cx_, parentPage)) JS_ClearPendingException(self.cx_);
   }
-  if (!target) return;
+  if (!target) return true;
+  // Every document of a frame counts against the limit for good. Close to it a
+  // moved frame keeps its document instead of failing to get a new one.
+  if (moved && self.children_.size() + self.retired_.size() + 8 >= kLimit) return false;
   // The whole frame subtree goes with it: a nested document stays connected in
   // its own tree, so its context is retired here instead of by its own realm.
   self.Retire(target);
+  return true;
 }
 void Frames::Retire(const BrowsingContext* ancestor) {
   std::vector<std::unique_ptr<BrowsingContext>> kept;

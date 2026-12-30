@@ -43,7 +43,8 @@ Status Model::ParseContextualFragment(NodeKey context, NodeKey fragment, DomStri
     const html::Budget charge = [&](size_t count, size_t units) { State().budget(count,units); };
     html::TemplateSink sink;
     BindTemplateSink(sink,State(),fragment.document);
-    const domain::NodeId root = ParseFragmentRoot(charge,State().limits,owner,tag,markup,sink,space);
+    std::vector<domain::NodeId> images;
+    const domain::NodeId root = ParseFragmentRoot(charge,State().limits,owner,tag,markup,sink,space,&images);
     try {
       for (auto id : owner.descendants(root)) {
         auto* element = owner.get_element(id);
@@ -54,6 +55,7 @@ Status Model::ParseContextualFragment(NodeKey context, NodeKey fragment, DomStri
       }
       const std::vector<domain::NodeId> parsed = owner.require(root).child_ids();
       for (auto child : parsed) owner.append_child(fragment.node, child);
+      State().FragmentImages(fragment.document, images);
     } catch (...) { owner.remove_node(root); throw; }
     owner.remove_node(root);
     State().Touch();
@@ -77,9 +79,10 @@ Status Model::ReplaceOuter(NodeKey node, DomStringView markup) noexcept {
     const html::Budget charge = [&](size_t count, size_t units) { State().budget(count,units); };
     html::TemplateSink sink;
     BindTemplateSink(sink,State(),node.document);
+    std::vector<domain::NodeId> images;
     const domain::NodeId fragment =
         ParseFragmentRoot(charge,State().limits,owner,ContextTag(owner,parent),markup,sink,
-                          ContextSpace(owner,parent));
+                          ContextSpace(owner,parent),&images);
     // A copy, because each insert detaches the node from the fragment root.
     const std::vector<domain::NodeId> parsed = owner.require(fragment).child_ids();
     try {
@@ -89,6 +92,7 @@ Status Model::ReplaceOuter(NodeKey node, DomStringView markup) noexcept {
       if (!parsed.empty())
         State().NoteRangeInsert(Key(node.document, parent), uint32_t(index), uint32_t(parsed.size()));
       State().NoteReplace(Key(node.document, parent), parsed, {node.node});
+      State().FragmentImages(node.document, images);
     } catch (...) { owner.remove_node(fragment); throw; }
     owner.remove_node(fragment);
     State().Touch();
@@ -106,8 +110,9 @@ Status Model::InsertAdjacent(NodeKey node, int32_t position, DomStringView marku
     const DomString tag = child ? ContextTag(owner,node.node) : ContextTag(owner,parent);
     html::TemplateSink sink;
     BindTemplateSink(sink,State(),node.document);
+    std::vector<domain::NodeId> images;
     const domain::NodeId fragment = ParseFragmentRoot(charge,State().limits,owner,tag,markup,sink,
-                          ContextSpace(owner,child ? node.node : parent));
+                          ContextSpace(owner,child ? node.node : parent),&images);
     domain::NodeId anchor = 0;
     if (position == 0) anchor = node.node;
     else if (position == 1) anchor = owner.require(node.node).first_child_id();
@@ -126,6 +131,7 @@ Status Model::InsertAdjacent(NodeKey node, int32_t position, DomStringView marku
       if (!parsed.empty())
         State().NoteRangeInsert(Key(node.document, parent), ins_idx, uint32_t(parsed.size()));
       State().NoteInserted(Key(node.document, parent), parsed);
+      State().FragmentImages(node.document, images);
     } catch (...) { owner.remove_node(fragment); throw; }
     owner.remove_node(fragment);
     State().Touch();

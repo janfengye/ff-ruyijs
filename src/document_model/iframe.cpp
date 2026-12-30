@@ -73,7 +73,8 @@ bool IframesIn(State& state, NodeKey scope, std::vector<NodeKey>* result) {
 // so child scripts and the element's `load` listeners already read
 // contentWindow/contentDocument. No policy lives here: creation, loading, the
 // product bound and the retirement lifetime all belong to the runtime owner.
-void Lifecycle(void* context, DocumentId document, const std::vector<NodeKey>& inserted) {
+void Lifecycle(void* context, DocumentId document, const std::vector<NodeKey>& inserted,
+               const std::vector<NodeKey>& removed) {
   State& state = *static_cast<State*>(context);
   if (document != state.main.document) return;
   // A meta-delivered CSP applies before any later script of the document runs.
@@ -87,8 +88,20 @@ void Lifecycle(void* context, DocumentId document, const std::vector<NodeKey>& i
     if (!Connected(state, link->frame, &connected) || !connected) gone.push_back(link->frame);
   }
   for (NodeKey key : gone) {
-    if (state.frameDiscard) state.frameDiscard(state.frameContext, key);
+    if (state.frameDiscard) state.frameDiscard(state.frameContext, key, false);
     DropFrame(state, key);
+  }
+  // A frame that was taken out and put back in one step is still connected, but
+  // has lost its document: the insertion notice that follows loads it again.
+  for (NodeKey scope : removed) {
+    bool connected = false;
+    if (!state.frames || scope.document != document) break;
+    if (!Connected(state, scope, &connected) || !connected) continue;
+    std::vector<NodeKey> moved;
+    if (!IframesIn(state, scope, &moved)) return;
+    for (NodeKey key : moved)
+      if (FindFrame(state, key) && state.frameDiscard && state.frameDiscard(state.frameContext, key, true))
+        DropFrame(state, key);
   }
   if (!state.frameCreate) return;
   // Transfer commits before the original wrappers receive their new keys.
@@ -178,14 +191,14 @@ static bool Frame(JSContext* cx, unsigned argc, JS::Value* vp) {
 void State::FlushFrameLifecycle() {
   auto scopes = std::move(deferredFrameScopes);
   deferredFrameScopes.clear();
-  if (!scopes.empty()) Lifecycle(this, main.document, scopes);
+  if (!scopes.empty()) Lifecycle(this, main.document, scopes, {});
 }
 void State::DiscardFramesIn(const std::vector<NodeKey>& removed) {
   // replace-all removes and reinserts even a surviving iframe. Retire its old
   // browsing context through the original lifecycle port before reconnection.
   for (NodeKey key : removed) {
     if (!FindFrame(*this, key)) continue;
-    if (frameDiscard) frameDiscard(frameContext, key);
+    if (frameDiscard) frameDiscard(frameContext, key, false);
     DropFrame(*this, key);
   }
 }

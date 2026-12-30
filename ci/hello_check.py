@@ -1,5 +1,7 @@
 """Check that an installed ruyijs wheel sends Firefox 160's TLS ClientHello.
 
+The default and tls="160", "161" and "162" all have to: the three releases send the same one.
+
 Listens on localhost, opens https://localhost:PORT/ with a Context, records
 the first ClientHello, answers it with a fatal alert, and compares it with
 ci/firefox160-hello.json (captured from Firefox 160.0): legacy session id
@@ -14,6 +16,7 @@ import struct
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from ruyijs import Context
@@ -98,8 +101,8 @@ def serve(listeners, hellos, stop):
                 conn.close()
 
 
-def main():
-    report_only = "--report-only" in sys.argv[1:]
+def capture(tls):
+    """The first ClientHello of a Context(tls=tls), None when none arrived."""
     listeners = []
     v4 = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     v4.bind(("127.0.0.1", 0))
@@ -116,7 +119,7 @@ def main():
     hellos, stop = [], threading.Event()
     thread = threading.Thread(target=serve, args=(listeners, hellos, stop), daemon=True)
     thread.start()
-    with Context(timeout=60) as ctx:
+    with Context(timeout=60, tls=tls) as ctx:
         ctx.configure_clock("system")
         ctx.navigate(f"https://localhost:{port}/")
         deadline = time.monotonic() + 30
@@ -124,11 +127,22 @@ def main():
             ctx.advance(250)
     stop.set()
     thread.join(5)
-    if not hellos:
-        print(f"{'REPORT' if report_only else 'FAIL'}: no ClientHello arrived")
+    for listener in listeners:
+        listener.close()
+    return hellos[0] if hellos else None
+
+
+def main():
+    report_only = "--report-only" in sys.argv[1:]
+    choices = (None, "160", "161", "162")
+    with ThreadPoolExecutor(len(choices)) as pool:
+        captured = list(pool.map(capture, choices))
+    if None in captured:
+        missing = [tls or "default" for tls, hello in zip(choices, captured) if hello is None]
+        print(f"{'REPORT' if report_only else 'FAIL'}: no ClientHello arrived for tls {', '.join(missing)}")
         sys.exit(0 if report_only else 1)
     reference = json.loads(REFERENCE.read_text(encoding="utf-8"))
-    hello = hellos[0]
+    hello = captured[0]
     differences = [field for field in FIELDS if hello[field] != reference[field]]
     for field in FIELDS:
         mark = "DIFF" if field in differences else "ok  "
@@ -139,6 +153,11 @@ def main():
         print(f"{'REPORT' if report_only else 'FAIL'}: the ClientHello differs from Firefox 160 in {', '.join(differences)}")
         sys.exit(0 if report_only else 1)
     print("ClientHello matches Firefox 160")
+    others = [tls for tls, hello in zip(choices, captured) if any(hello[field] != reference[field] for field in FIELDS)]
+    if others:
+        print(f"{'REPORT' if report_only else 'FAIL'}: the ClientHello of tls {', '.join(others)} differs from Firefox 160")
+        sys.exit(0 if report_only else 1)
+    print("tls 160, 161 and 162 send the same one")
 
 
 if __name__ == "__main__":

@@ -98,7 +98,8 @@ bool HttpExchange::Prepare(HttpResult* local) {
   }
   domain::RequestDefaults defaults{context_.source,address_.href(),context_.userAgent,referrer_,policy_,
     options_.initiator,options_.mode,method(),context_.languages,options_.navigation,options_.cors,redirectChain_,
-    context_.site,options_.credentials==Credentials::Include,options_.urgent,options_.userActivated};
+    context_.site,options_.credentials==Credentials::Include,options_.urgent,options_.userActivated,
+    options_.priority,options_.destination};
   referrer_=domain::DefaultReferrer(defaults);
   domain::AddRequestDefaults(defaults,outgoing_);
   // Fetch "append a request Origin header": CORS requests, and every request
